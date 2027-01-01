@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+
+  --color-bg: var(--tv-bg);
+  --color-surface: var(--tv-surface);
+  --color-surface-2: var(--tv-surface-2);
+  --color-fg: var(--tv-fg);
+  --color-fg-muted: var(--tv-fg-muted);
+  --color-border: var(--tv-border);
+  --color-accent: var(--tv-accent);
+  --color-accent-fg: var(--tv-accent-fg);
+  --color-danger: var(--tv-danger);
+  --color-warn: var(--tv-warn);
+}
+
+/* Pure white-to-black grayscale palette: zero chromatic hues across Light, Dark, and High Contrast. */
+:root {
+  --tv-bg: #fafafa;
+  --tv-surface: #ffffff;
+  --tv-surface-2: #f2f2f2;
+  --tv-fg: #0a0a0a;
+  --tv-fg-muted: #525252;
+  --tv-border: #e4e4e4;
+  --tv-accent: #111111;
+  --tv-accent-fg: #ffffff;
+  --tv-danger: #111111;
+  --tv-warn: #404040;
+  font-family: var(--font-sans);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --tv-bg: #080808;
+  --tv-surface: #111111;
+  --tv-surface-2: #1c1c1c;
+  --tv-fg: #f5f5f5;
+  --tv-fg-muted: #a3a3a3;
+  --tv-border: #262626;
+  --tv-accent: #ffffff;
+  --tv-accent-fg: #000000;
+  --tv-danger: #ffffff;
+  --tv-warn: #c4c4c4;
+  color-scheme: dark;
+}
+
+:root[data-theme="high_contrast"] {
+  --tv-bg: #000000;
+  --tv-surface: #0a0a0a;
+  --tv-surface-2: #1a1a1a;
+  --tv-fg: #ffffff;
+  --tv-fg-muted: #e5e5e5;
+  --tv-border: #ffffff;
+  --tv-accent: #ffffff;
+  --tv-accent-fg: #000000;
+  --tv-danger: #ffffff;
+  --tv-warn: #e5e5e5;
+  color-scheme: dark;
+}
+
+html.overlay-root,
+html.overlay-root body,
+html.overlay-root #overlay-app {
+  background: transparent !important;
+  margin: 0;
+  padding: 0;
+  width: 240px;
+  height: 52px;
+  overflow: hidden;
+}
+
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: var(--tv-accent);
+  color: var(--tv-accent-fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--tv-accent);
+  outline-offset: 2px;
+}

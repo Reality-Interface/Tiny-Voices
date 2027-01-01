@@ -1,0 +1,134 @@
+//! Settings, audio devices, OS permissions, diagnostics, benchmarks, and privacy commands.
+
+use crate::shortcuts::register_primary_shortcut;
+use crate::state::AppState;
+use audio_engine::list_input_devices;
+use benchmark::{BenchmarkReport, benchmark_diagnostic_load};
+use serde::{Deserialize, Serialize};
+use speech_engine::ModelRuntime;
+use storage::PrivacyStorageInfo;
+use tauri::{AppHandle, Emitter, State};
+use tiny_voices_core::{AppSettings, AudioDeviceInfo, ForegroundContext, PermissionStatus};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineStatus {
+    pub tinyasr_version: u32,
+    pub model_loaded: bool,
+    pub has_vad: bool,
+    pub has_lid: bool,
+    pub has_para: bool,
+    pub installed_packs: usize,
+    pub recommended_threads: usize,
+}
+
+#[tauri::command]
+pub fn get_settings(state: State<'_, AppState>) -> Result<AppSettings, String> {
+    state.storage.load_settings().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn update_settings(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    settings: AppSettings,
+) -> Result<AppSettings, String> {
+    let prev = state.storage.load_settings().map_err(|e| e.to_string())?;
+    if prev.shortcut_dictate != settings.shortcut_dictate
+        && let Err(err) = register_primary_shortcut(&app, &settings.shortcut_dictate)
+    {
+        // Re-restore previous shortcut if the new shortcut conflicts.
+        let _ = register_primary_shortcut(&app, &prev.shortcut_dictate);
+        return Err(err.to_string());
+    }
+
+    if settings.low_memory_mode {
+        state.runtime.unload_lid();
+    }
+    state
+        .storage
+        .save_settings(&settings)
+        .map_err(|e| e.to_string())?;
+    let _ = app.emit("tiny-voices://settings-updated", &settings);
+    Ok(settings)
+}
+
+#[tauri::command]
+pub fn list_microphones() -> Result<Vec<AudioDeviceInfo>, String> {
+    list_input_devices().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_permission_status(state: State<'_, AppState>) -> PermissionStatus {
+    state.platform.permission_status()
+}
+
+#[tauri::command]
+pub fn get_foreground_app(state: State<'_, AppState>) -> Result<ForegroundContext, String> {
+    state
+        .platform
+        .active_foreground()
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_engine_status(state: State<'_, AppState>) -> EngineStatus {
+    let stats = state.model_manager.storage_stats();
+    EngineStatus {
+        tinyasr_version: stats.tinyasr_version,
+        model_loaded: state.runtime.is_asr_loaded(),
+        has_vad: stats.has_vad,
+        has_lid: stats.has_lid,
+        has_para: stats.has_para,
+        installed_packs: stats.installed_packs,
+        recommended_threads: speech_engine::recommended_threads(),
+    }
+}
+
+#[tauri::command]
+pub fn get_privacy_storage_info(state: State<'_, AppState>) -> Result<PrivacyStorageInfo, String> {
+    let model_bytes = state.model_manager.storage_stats().total_bytes;
+    state
+        .storage
+        .privacy_info(model_bytes)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn delete_all_user_data(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<AppSettings, String> {
+    state
+        .storage
+        .delete_all_user_data()
+        .map_err(|e| e.to_string())?;
+    let fresh = AppSettings::default();
+    state
+        .storage
+        .save_settings(&fresh)
+        .map_err(|e| e.to_string())?;
+    let _ = app.emit("tiny-voices://settings-updated", &fresh);
+    Ok(fresh)
+}
+
+#[tauri::command]
+pub async fn run_diagnostic_benchmark(
+    state: State<'_, AppState>,
+    language: Option<String>,
+) -> Result<BenchmarkReport, String> {
+    let settings = state.storage.load_settings().map_err(|e| e.to_string())?;
+    let lang = language
+        .or(settings.manual_language)
+        .or(settings.last_confident_language)
+        .unwrap_or_else(|| "en".into());
+    let threads = ModelRuntime::resolve_threads(settings.cpu_threads, settings.battery_saver_mode);
+    let mgr = std::sync::Arc::clone(&state.model_manager);
+    let runtime = std::sync::Arc::clone(&state.runtime);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        benchmark_diagnostic_load(&mgr, &runtime, &lang, threads).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("benchmark worker error: {e}"))?
+}

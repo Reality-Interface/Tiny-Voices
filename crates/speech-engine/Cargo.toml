@@ -1,0 +1,13 @@
+[package]
+name = "speech-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Safe Rust integration over TinyASR, TinyLID, Silero VAD, and TinyPar for streaming and file speech recognition."
+
+[dependencies]
+tiny-voices-core = { path = "../tiny-voices-core" }
+model-manager = { path = "../model-manager" }
+tinyasr.workspace = true
+serde.workspace = true
+serde_json.workspace = true

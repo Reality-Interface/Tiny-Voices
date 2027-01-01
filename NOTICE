@@ -1,0 +1,26 @@
+Tiny Voices
+Copyright 2027 Tiny Voices Contributors
+
+This product includes software developed by the Tiny Voices project and
+incorporates or downloads the following third-party open-source components:
+
+1. TinyASR, TinyLID, and TinyPar
+   - Upstream repository: https://github.com/dkaraush/tinyasr
+   - Pinned revision: 82df8aaa266baacd80f54f80459028dd24e55b31
+   - Models repository: https://huggingface.co/TelegramMessenger/TinyASR
+   - Pinned model revision: 688bb321efd4609a4ff1378647faba0a6ce4e48e
+   - License: Apache License 2.0
+
+2. Silero VAD
+   - Upstream repository: https://github.com/snakers4/silero-vad
+   - Runtime file: silero_vad.onnx (executed by TinyASR's pure-Rust ONNX/VAD parser)
+   - License: MIT License
+
+3. Tauri v2 Framework & Official Plugins
+   - Upstream repository: https://github.com/tauri-apps/tauri
+   - License: Apache License 2.0 OR MIT License
+
+4. Symphonia (Pure-Rust Audio Decoding)
+   - Upstream repository: https://github.com/pdeljanov/Symphonia
+   - License: Mozilla Public License 2.0 (MPL-2.0)
+   - Used unmodified as a Cargo dependency for local audio file decoding.

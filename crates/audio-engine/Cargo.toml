@@ -1,0 +1,17 @@
+[package]
+name = "audio-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Real-time CPAL microphone capture, ring buffering, 16 kHz Rubato resampling, and pure-Rust file decoding."
+
+[dependencies]
+tiny-voices-core = { path = "../tiny-voices-core" }
+cpal.workspace = true
+rubato.workspace = true
+ringbuf.workspace = true
+symphonia.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+hound.workspace = true

@@ -1,0 +1,10 @@
+[package]
+name = "tiny-voices-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Core shared domain types, state machine, errors, and configuration contracts for Tiny Voices."
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true

@@ -1,0 +1,19 @@
+[package]
+name = "tiny-voices-tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dev-dependencies]
+tiny-voices-core = { path = "../crates/tiny-voices-core" }
+audio-engine = { path = "../crates/audio-engine" }
+speech-engine = { path = "../crates/speech-engine" }
+text-processor = { path = "../crates/text-processor" }
+platform = { path = "../crates/platform" }
+storage = { path = "../crates/storage" }
+model-manager = { path = "../crates/model-manager" }
+benchmark = { path = "../crates/benchmark" }
+tinyasr.workspace = true
+hound.workspace = true
+chrono.workspace = true

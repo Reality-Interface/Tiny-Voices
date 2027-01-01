@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "overlay",
+  "description": "Minimal read/control permissions for the floating 240x52 recording widget.",
+  "windows": ["overlay"],
+  "permissions": [
+    "core:default",
+    "core:event:default"
+  ]
+}

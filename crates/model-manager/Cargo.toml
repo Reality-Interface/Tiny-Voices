@@ -1,0 +1,18 @@
+[package]
+name = "model-manager"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "TinyASR catalog resolver, pinned SHA-256 verifier, atomic HTTPS downloader, and offline pack importer."
+
+[dependencies]
+tiny-voices-core = { path = "../tiny-voices-core" }
+tinyasr.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+flate2.workspace = true
+ureq.workspace = true
+rustls.workspace = true
+chrono.workspace = true

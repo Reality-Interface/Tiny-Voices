@@ -1,0 +1,273 @@
+<script lang="ts">
+  import Button from "$lib/components/ui/Button.svelte";
+  import Switch from "$lib/components/ui/Switch.svelte";
+  import { store } from "$lib/stores/app.svelte";
+  import { api } from "$lib/api/client";
+  import { formatBytes } from "$lib/utils";
+  import { enable as enableAutostart, disable as disableAutostart } from "@tauri-apps/plugin-autostart";
+  import type { BenchmarkReport, PrivacyStorageInfo } from "$lib/api/types";
+  import Activity from "@lucide/svelte/icons/activity";
+  import Shield from "@lucide/svelte/icons/shield";
+  import Trash2 from "@lucide/svelte/icons/trash-2";
+
+  let privacyInfo = $state<PrivacyStorageInfo | null>(null);
+  let benchResult = $state<BenchmarkReport | null>(null);
+  let runningBench = $state(false);
+
+  $effect(() => {
+    void api.getPrivacyStorageInfo().then((v) => (privacyInfo = v));
+  });
+
+  async function patch(partial: Partial<typeof store.settings>) {
+    await store.saveSettings({ ...store.settings, ...partial });
+  }
+
+  async function toggleAutostart(next: boolean) {
+    try {
+      if (next) await enableAutostart();
+      else await disableAutostart();
+      await patch({ startAtLogin: next });
+    } catch (err) {
+      store.notify(String(err), "error");
+    }
+  }
+
+  async function runBench() {
+    runningBench = true;
+    try {
+      benchResult = await api.runDiagnosticBenchmark();
+    } catch (err) {
+      store.notify(String(err), "error");
+    } finally {
+      runningBench = false;
+    }
+  }
+
+  async function wipeAll() {
+    const fresh = await api.deleteAllUserData();
+    store.settings = fresh;
+    store.history = [];
+    store.dictionary = [];
+    store.snippets = [];
+    store.profiles = [];
+    privacyInfo = await api.getPrivacyStorageInfo();
+    store.notify("Deleted all local user data");
+  }
+</script>
+
+<section class="space-y-5 text-xs">
+  <header>
+    <h1 class="text-lg font-semibold tracking-tight">Settings</h1>
+    <p class="text-xs text-fg-muted">Speech engine, text rules, performance, privacy dashboard, and accessibility</p>
+  </header>
+
+  <!-- Dictation & Insertion -->
+  <div class="rounded-xl border border-border bg-surface p-4 space-y-3">
+    <h2 class="text-xs font-semibold">Dictation & Text Processing</h2>
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <label class="space-y-1">
+        <span class="text-fg-muted">Activation Mode</span>
+        <select
+          class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
+          value={store.settings.activationMode}
+          onchange={(e) => void patch({ activationMode: e.currentTarget.value as typeof store.settings.activationMode })}
+        >
+          <option value="toggle">Toggle</option>
+          <option value="push_to_talk">Push-to-Talk</option>
+          <option value="hands_free">Hands-Free</option>
+        </select>
+      </label>
+
+      <label class="space-y-1">
+        <span class="text-fg-muted">Recognition Quality</span>
+        <select
+          class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
+          value={store.settings.recognitionMode}
+          onchange={(e) => void patch({ recognitionMode: e.currentTarget.value as typeof store.settings.recognitionMode })}
+        >
+          <option value="accurate">Accurate (Beam 4 + Second Pass)</option>
+          <option value="fast">Fast (Greedy / Low CPU)</option>
+        </select>
+      </label>
+
+      <label class="space-y-1">
+        <span class="text-fg-muted">Deterministic Text Mode</span>
+        <select
+          class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
+          value={store.settings.processingMode}
+          onchange={(e) => void patch({ processingMode: e.currentTarget.value as typeof store.settings.processingMode })}
+        >
+          <option value="raw">Raw (Speech engine only)</option>
+          <option value="clean">Clean (Safe formatting)</option>
+          <option value="custom">Custom (Dictionary + Dev rules)</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 pt-2">
+      <label class="space-y-1">
+        <span class="text-fg-muted">Insertion Mode</span>
+        <select
+          class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
+          value={store.settings.insertionBehavior}
+          onchange={(e) => void patch({ insertionBehavior: e.currentTarget.value as typeof store.settings.insertionBehavior })}
+        >
+          <option value="auto_insert">Auto-Insert at Stop</option>
+          <option value="live_insert">Live Chunk Insertion</option>
+          <option value="review_before_insert">Review Before Inserting</option>
+          <option value="copy_only">Copy Only (Clipboard)</option>
+        </select>
+      </label>
+
+      <label class="space-y-1">
+        <span class="text-fg-muted">Command Prefix</span>
+        <input
+          type="text"
+          class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
+          value={store.settings.commandPrefix}
+          onchange={(e) => void patch({ commandPrefix: e.currentTarget.value })}
+        />
+      </label>
+    </div>
+
+    <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2 pt-2">
+      <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+        <span>TinyPar paragraph breaks (&gt;300 chars)</span>
+        <Switch checked={store.settings.useTinypar} onCheckedChange={(v) => void patch({ useTinypar: v })} />
+      </label>
+      <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+        <span>Strip isolated hesitation fillers</span>
+        <Switch checked={store.settings.removeFillers} onCheckedChange={(v) => void patch({ removeFillers: v })} />
+      </label>
+      <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+        <span>Developer mode (casing & symbols)</span>
+        <Switch checked={store.settings.developerMode} onCheckedChange={(v) => void patch({ developerMode: v })} />
+      </label>
+      <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+        <span>Preserve clipboard contents</span>
+        <Switch checked={store.settings.preserveClipboard} onCheckedChange={(v) => void patch({ preserveClipboard: v })} />
+      </label>
+    </div>
+  </div>
+
+  <!-- Performance Controls & Diagnostics -->
+  <div class="rounded-xl border border-border bg-surface p-4 space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xs font-semibold flex items-center gap-1.5"><Activity size={14} class="text-accent" /> Performance & Diagnostics</h2>
+      <Button size="sm" disabled={runningBench} onclick={runBench}>
+        {runningBench ? "Benchmarking…" : "Run Local Benchmark"}
+      </Button>
+    </div>
+
+    <div class="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+      <label class="space-y-1">
+        <span class="text-fg-muted">CPU Threads (0 = Auto)</span>
+        <input
+          type="number"
+          min={0}
+          max={32}
+          class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
+          value={store.settings.cpuThreads}
+          onchange={(e) => void patch({ cpuThreads: Number(e.currentTarget.value) || 0 })}
+        />
+      </label>
+      <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+        <span>Low-memory mode</span>
+        <Switch checked={store.settings.lowMemoryMode} onCheckedChange={(v) => void patch({ lowMemoryMode: v })} />
+      </label>
+      <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+        <span>Battery saver mode</span>
+        <Switch checked={store.settings.batterySaverMode} onCheckedChange={(v) => void patch({ batterySaverMode: v })} />
+      </label>
+      <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+        <span>Preload active model</span>
+        <Switch checked={store.settings.preloadModels} onCheckedChange={(v) => void patch({ preloadModels: v })} />
+      </label>
+      <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+        <span>Start at login</span>
+        <Switch checked={store.settings.startAtLogin} onCheckedChange={(v) => void toggleAutostart(v)} />
+      </label>
+    </div>
+
+    {#if benchResult}
+      <div class="rounded-lg border border-border bg-bg p-3 text-[11px]">
+        Model Load: <b>{benchResult.modelLoadMs} ms</b> · Inference: <b>{benchResult.inferenceMs} ms</b> ·
+        RTF: <b>{benchResult.realTimeFactor.toFixed(3)}×</b> · Threads: <b>{benchResult.threads}</b>
+      </div>
+    {/if}
+  </div>
+
+  <!-- Privacy Dashboard -->
+  <div class="rounded-xl border border-border bg-surface p-4 space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xs font-semibold flex items-center gap-1.5"><Shield size={14} class="text-accent" /> Privacy Dashboard</h2>
+      <Button size="sm" variant="danger" onclick={wipeAll}><Trash2 size={12} /> Delete All User Data</Button>
+    </div>
+
+    <div class="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+      <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+        <span>Privacy Mode (zero retention)</span>
+        <Switch checked={store.settings.privacyMode} onCheckedChange={(v) => void patch({ privacyMode: v })} />
+      </label>
+      <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+        <span>Strict Offline Mode</span>
+        <Switch checked={store.settings.strictOfflineMode} onCheckedChange={(v) => void patch({ strictOfflineMode: v })} />
+      </label>
+      <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+        <span>Opt-in Transcript History</span>
+        <Switch checked={store.settings.historyEnabled} onCheckedChange={(v) => void patch({ historyEnabled: v })} />
+      </label>
+    </div>
+
+    {#if privacyInfo}
+      <p class="text-[11px] text-fg-muted">
+        SQLite DB: {formatBytes(privacyInfo.databaseBytes)} ({privacyInfo.historyCount} transcripts, {privacyInfo.dictionaryCount} terms) ·
+        Model storage: {formatBytes(privacyInfo.modelsBytes)}
+      </p>
+    {/if}
+  </div>
+
+  <!-- Accessibility & Appearance -->
+  <div class="rounded-xl border border-border bg-surface p-4 space-y-3">
+    <h2 class="text-xs font-semibold">Accessibility & Appearance</h2>
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <label class="space-y-1">
+        <span class="text-fg-muted">Theme</span>
+        <select
+          class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
+          value={store.settings.theme}
+          onchange={(e) => void patch({ theme: e.currentTarget.value as typeof store.settings.theme })}
+        >
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="high_contrast">High Contrast</option>
+        </select>
+      </label>
+      <label class="space-y-1">
+        <span class="text-fg-muted">Transcript Font Size ({store.settings.transcriptFontSize} px)</span>
+        <input
+          type="range"
+          min={12}
+          max={22}
+          value={store.settings.transcriptFontSize}
+          oninput={(e) => void patch({ transcriptFontSize: Number(e.currentTarget.value) })}
+          class="w-full accent-accent"
+        />
+      </label>
+      <div class="flex flex-col gap-2">
+        <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+          <span>Reduced Motion</span>
+          <Switch checked={store.settings.reducedMotion} onCheckedChange={(v) => void patch({ reducedMotion: v })} />
+        </label>
+        <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
+          <span>Start/Stop Audio Cues</span>
+          <Switch checked={store.settings.audioCuesEnabled} onCheckedChange={(v) => void patch({ audioCuesEnabled: v })} />
+        </label>
+      </div>
+    </div>
+    <div class="pt-1">
+      <Button size="sm" onclick={() => void patch({ onboardingCompleted: false })}>Re-open Onboarding</Button>
+    </div>
+  </div>
+</section>

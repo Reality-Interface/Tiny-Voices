@@ -1,0 +1,12 @@
+[package]
+name = "text-processor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Deterministic non-LLM speech transcript formatting, dictionary replacements, snippets, and developer mode."
+
+[dependencies]
+tiny-voices-core = { path = "../tiny-voices-core" }
+serde.workspace = true
+chrono.workspace = true
+unicode-normalization.workspace = true

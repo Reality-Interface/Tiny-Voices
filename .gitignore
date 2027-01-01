@@ -1,0 +1,57 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+target/
+src-tauri/target/
+src-tauri/gen/
+.svelte-kit/
+.cache/
+
+# Local Toolchains, Caches & Upstream Large Assets
+.xwin-cache/
+scratch/
+third_party/tinyasr/models/
+third_party/tinyasr/web/
+third_party/tinyasr/target/
+*.wasm
+*.pdb
+*.lib
+*.dll
+*.so
+*.dylib
+*.exe
+*.msi
+*.dmg
+*.app/
+*.zip
+*.tar.gz
+
+# Speech Models, Audio Fixtures & Local Databases
+*.db
+*.db-shm
+*.db-wal
+*.tzf
+*.tzf.gz
+*.onnx
+*.onnx.gz
+*.bin
+*.bin.gz
+*.tpar
+*.tpar.gz
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+
+# Environment, IDE, Logs & OS Metadata
+.env
+.env.*
+.vscode/
+.idea/
+*.log
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db

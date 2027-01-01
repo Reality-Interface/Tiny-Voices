@@ -1,0 +1,41 @@
+Tiny Voices Software License (Freeware & Source-Available)
+Copyright (c) 2027 Reality Interface / Tiny Voices Contributors. All Rights Reserved.
+
+1. GRANT OF END-USER LICENSE (FREE DOWNLOAD & USE)
+Subject to the terms of this License, the Copyright Holder grants you a
+worldwide, non-exclusive, non-transferable, revocable license to download,
+install, and run unmodified executable builds of the Tiny Voices desktop
+application ("Software") free of charge for your personal or internal use.
+
+2. RESTRICTIONS
+The source code of Tiny Voices is made visible solely for inspection and
+transparency. Except as expressly permitted by mandatory applicable law or
+prior written permission from the Copyright Holder, you may NOT:
+  (a) modify, adapt, translate, or create derivative works based on the Software
+      or its source code;
+  (b) copy, redistribute, mirror, publish, sell, rent, lease, sublicense, or
+      otherwise transfer the Software or its source code to any third party;
+  (c) use, bundle, or incorporate the Software or any portion of its code in
+      any commercial product, paid software, SaaS, or commercial redistribution;
+  (d) remove, obscure, or alter any copyright, trademark, or proprietary notice.
+
+3. RESERVED RIGHTS
+All rights not expressly granted under this License remain reserved by the
+Copyright Holder. No other rights or licenses are granted by implication or
+estoppel.
+
+4. THIRD-PARTY OPEN-SOURCE COMPONENTS
+Tiny Voices incorporates and interacts with third-party open-source software
+and speech models (including TinyASR under Apache-2.0, Silero VAD under MIT,
+Tauri under Apache-2.0/MIT, Symphonia under MPL-2.0, and others listed in
+THIRD_PARTY_NOTICES.md and NOTICE). Your rights to those individual open-source
+components remain governed solely by their respective licenses. Nothing in this
+License restricts rights granted by those third-party licenses to their own
+original components.
+
+5. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR AUTHORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES ARISING FROM USE OF THE SOFTWARE.
