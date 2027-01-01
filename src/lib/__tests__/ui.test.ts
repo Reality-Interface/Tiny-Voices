@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { applyAppearance, DEFAULT_SETTINGS, store } from "$lib/stores/app.svelte";
-import { formatBytes, formatDuration, formatShortcutFromEvent } from "$lib/utils";
+import {
+  formatBytes,
+  formatDuration,
+  formatPermissionLabel,
+  formatShortcutFromEvent,
+} from "$lib/utils";
 import WaveformMeter from "$lib/components/WaveformMeter.svelte";
+import OnboardingFlow from "$lib/components/OnboardingFlow.svelte";
 import OverviewView from "$lib/views/OverviewView.svelte";
+import SettingsView from "$lib/views/SettingsView.svelte";
 import DictionaryView from "$lib/views/DictionaryView.svelte";
 import SnippetsView from "$lib/views/SnippetsView.svelte";
 import OverlayApp from "../../OverlayApp.svelte";
@@ -23,6 +30,10 @@ beforeEach(() => {
   invokeMock.mockReset();
   listenMock.mockClear();
   store.settings = { ...DEFAULT_SETTINGS, onboardingCompleted: true };
+  store.permissions = null;
+  store.permissionError = null;
+  store.microphoneError = null;
+  store.environmentLoading = false;
   store.microphones = [
     { id: "mic-1", name: "Built-in Mic", isDefault: true, sampleRate: 48000, channels: 1 },
   ];
@@ -213,5 +224,89 @@ describe("Intended application workflows", () => {
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     expect(document.documentElement.getAttribute("data-reduced-motion")).toBe("true");
     expect(document.documentElement.style.getPropertyValue("--tv-transcript-size")).toBe("18px");
+    expect(formatPermissionLabel("not_required")).toBe("Not required");
+    expect(formatPermissionLabel("prompt")).toBe("Ask when used");
+  });
+
+  it("keeps permissions working in onboarding even if microphone scan fails", async () => {
+    store.settings = { ...DEFAULT_SETTINGS, onboardingCompleted: false, onboardingStep: 1 };
+    store.microphones = [];
+    invokeMock.mockImplementation(async (cmd: string) => {
+      if (cmd === "get_settings") return { ...DEFAULT_SETTINGS, onboardingCompleted: false, onboardingStep: 1 };
+      if (cmd === "list_microphones") throw new Error("WASAPI device busy");
+      if (cmd === "get_permission_status") {
+        return {
+          microphone: "granted",
+          accessibility: "not_required",
+          platform: "windows",
+          arch: "x86_64",
+          osVersion: "Windows 11",
+        };
+      }
+      if (cmd === "get_engine_status") return store.engineStatus;
+      if (cmd === "get_dictation_snapshot") return store.dictation;
+      if (cmd === "list_language_packs") return store.packs;
+      return [];
+    });
+
+    await store.bootstrap();
+    render(OnboardingFlow);
+
+    await vi.waitFor(() => {
+      expect(screen.getByText("Granted")).toBeTruthy();
+      expect(screen.getByText("Not required")).toBeTruthy();
+    });
+    expect(screen.queryByText(/Checking…/i)).toBeNull();
+    expect(screen.getByText(/Could not list audio devices/i)).toBeTruthy();
+  });
+
+  it("shows macOS permission guidance when microphone or accessibility is denied", async () => {
+    store.settings = { ...DEFAULT_SETTINGS, onboardingCompleted: false, onboardingStep: 1 };
+    store.permissions = {
+      microphone: "denied",
+      accessibility: "denied",
+      platform: "macos",
+      arch: "aarch64",
+      osVersion: "macOS Version 15",
+    };
+
+    render(OnboardingFlow);
+    expect(screen.getAllByText("Denied").length).toBe(2);
+    expect(screen.getByText(/Privacy & Security → Microphone/i)).toBeTruthy();
+    expect(screen.getByText(/Privacy & Security → Accessibility/i)).toBeTruthy();
+  });
+
+  it("toggles start at login through update_settings in Settings", async () => {
+    invokeMock.mockImplementation(async (cmd: string, args?: unknown) => {
+      if (cmd === "get_privacy_storage_info") {
+        return {
+          historyEnabled: false,
+          privacyMode: false,
+          transcriptCount: 0,
+          retainedAudioFiles: 0,
+          databaseBytes: 4096,
+          modelsBytes: 0,
+        };
+      }
+      if (cmd === "update_settings") {
+        return (args as { settings: typeof DEFAULT_SETTINGS }).settings;
+      }
+      return undefined;
+    });
+
+    render(SettingsView);
+    const label = screen.getByText(/start at login/i).closest("label");
+    const toggle = label?.querySelector('[role="switch"]') as HTMLElement;
+    expect(toggle).toBeTruthy();
+    await fireEvent.click(toggle);
+
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith(
+        "update_settings",
+        expect.objectContaining({
+          settings: expect.objectContaining({ startAtLogin: true }),
+        }),
+      );
+    });
   });
 });

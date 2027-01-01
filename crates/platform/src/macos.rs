@@ -7,7 +7,8 @@ use core_foundation::string::{CFString, CFStringRef};
 use core_graphics::display::CGDisplay;
 use core_graphics::event::{CGEvent, CGEventFlags, CGEventTapLocation, CGKeyCode};
 use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
-use objc::runtime::{NO, Object};
+use objc::rc::autoreleasepool;
+use objc::runtime::{Class, NO, Object};
 use objc::{class, msg_send, sel, sel_impl};
 use std::ffi::{CStr, c_void};
 use tiny_voices_core::{CoreError, ForegroundContext, PermissionStatus, Result};
@@ -23,6 +24,11 @@ unsafe extern "C" {
     ) -> i32;
 }
 
+#[link(name = "AVFoundation", kind = "framework")]
+unsafe extern "C" {
+    static AVMediaTypeAudio: *mut Object;
+}
+
 #[link(name = "Carbon", kind = "framework")]
 unsafe extern "C" {
     fn IsSecureEventInputEnabled() -> bool;
@@ -33,18 +39,20 @@ pub struct MacOsPlatform;
 
 impl PlatformBackend for MacOsPlatform {
     fn permission_status(&self) -> PermissionStatus {
-        let ax_ok = unsafe { AXIsProcessTrusted() };
-        PermissionStatus {
-            microphone: "prompt".into(), // Verified at stream open via Info.plist NSMicrophoneUsageDescription
-            accessibility: if ax_ok { "granted" } else { "denied" }.into(),
-            platform: "macos".into(),
-            arch: std::env::consts::ARCH.into(),
-            os_version: "macOS 13+".into(),
-        }
+        autoreleasepool(|| {
+            let ax_ok = unsafe { AXIsProcessTrusted() };
+            PermissionStatus {
+                microphone: query_macos_mic_permission(),
+                accessibility: if ax_ok { "granted" } else { "denied" }.into(),
+                platform: "macos".into(),
+                arch: std::env::consts::ARCH.into(),
+                os_version: read_macos_version(),
+            }
+        })
     }
 
     fn active_foreground(&self) -> Result<ForegroundContext> {
-        unsafe {
+        autoreleasepool(|| unsafe {
             let ws: *mut Object = msg_send![class!(NSWorkspace), sharedWorkspace];
             let app: *mut Object = msg_send![ws, frontmostApplication];
             if app.is_null() {
@@ -73,7 +81,7 @@ impl PlatformBackend for MacOsPlatform {
                 is_elevated: false,
                 is_protected_field: protected,
             })
-        }
+        })
     }
 
     fn insert_text(
@@ -157,6 +165,40 @@ unsafe fn nsstring_to_rust(ns_str: *mut Object) -> String {
         return String::new();
     }
     unsafe { CStr::from_ptr(ptr).to_string_lossy().into_owned() }
+}
+
+fn query_macos_mic_permission() -> String {
+    unsafe {
+        let Some(cls) = Class::get("AVCaptureDevice") else {
+            return "prompt".into();
+        };
+        let status: isize = msg_send![cls, authorizationStatusForMediaType: AVMediaTypeAudio];
+        match status {
+            0 => "prompt".into(),
+            1 | 2 => "denied".into(),
+            3 => "granted".into(),
+            _ => "prompt".into(),
+        }
+    }
+}
+
+fn read_macos_version() -> String {
+    unsafe {
+        let Some(cls) = Class::get("NSProcessInfo") else {
+            return "macOS 13+".into();
+        };
+        let info: *mut Object = msg_send![cls, processInfo];
+        if info.is_null() {
+            return "macOS 13+".into();
+        }
+        let ver_obj: *mut Object = msg_send![info, operatingSystemVersionString];
+        let raw = nsstring_to_rust(ver_obj);
+        if raw.trim().is_empty() {
+            "macOS 13+".into()
+        } else {
+            format!("macOS {raw}")
+        }
+    }
 }
 
 unsafe fn is_ax_secure_text_field() -> bool {

@@ -18,33 +18,38 @@ pub fn register_primary_shortcut(app: &AppHandle, shortcut_str: &str) -> Result<
 
     manager
         .on_shortcut(shortcut, |app_handle, _sc, event| {
-            let st = app_handle.state::<AppState>();
-            let mode = st
-                .storage
-                .load_settings()
-                .map(|s| s.activation_mode)
-                .unwrap_or(ActivationMode::Toggle);
+            let app_clone = app_handle.clone();
+            let key_state = event.state();
+            // Dispatch asynchronously so low-level Windows hooks and macOS event taps never block.
+            tauri::async_runtime::spawn(async move {
+                let st = app_clone.state::<AppState>();
+                let mode = st
+                    .storage
+                    .load_settings()
+                    .map(|s| s.activation_mode)
+                    .unwrap_or(ActivationMode::Toggle);
 
-            match (mode, event.state()) {
-                (ActivationMode::PushToTalk, ShortcutState::Pressed) => {
-                    if !st.current_snapshot().state.is_active() {
-                        let _ = st.start_dictation(app_handle);
+                match (mode, key_state) {
+                    (ActivationMode::PushToTalk, ShortcutState::Pressed) => {
+                        if !st.current_snapshot().state.is_active() {
+                            let _ = st.start_dictation(&app_clone);
+                        }
                     }
-                }
-                (ActivationMode::PushToTalk, ShortcutState::Released) => {
-                    if st.current_snapshot().state.is_active() {
-                        let _ = st.stop_and_finalize(app_handle);
+                    (ActivationMode::PushToTalk, ShortcutState::Released) => {
+                        if st.current_snapshot().state.is_active() {
+                            let _ = st.stop_and_finalize(&app_clone);
+                        }
                     }
-                }
-                (_, ShortcutState::Pressed) => {
-                    if st.current_snapshot().state.is_active() {
-                        let _ = st.stop_and_finalize(app_handle);
-                    } else {
-                        let _ = st.start_dictation(app_handle);
+                    (_, ShortcutState::Pressed) => {
+                        if st.current_snapshot().state.is_active() {
+                            let _ = st.stop_and_finalize(&app_clone);
+                        } else {
+                            let _ = st.start_dictation(&app_clone);
+                        }
                     }
+                    _ => {}
                 }
-                _ => {}
-            }
+            });
         })
         .map_err(|e| {
             CoreError::InvalidInput(format!(
@@ -64,10 +69,13 @@ pub fn bind_cancel_shortcut_active(app: &AppHandle, cancel_str: &str, enable: bo
     if enable {
         let _ = manager.on_shortcut(shortcut, |app_handle, _sc, event| {
             if event.state() == ShortcutState::Pressed {
-                let st = app_handle.state::<AppState>();
-                if st.current_snapshot().state.is_active() {
-                    st.cancel_dictation(app_handle);
-                }
+                let app_clone = app_handle.clone();
+                tauri::async_runtime::spawn(async move {
+                    let st = app_clone.state::<AppState>();
+                    if st.current_snapshot().state.is_active() {
+                        st.cancel_dictation(&app_clone);
+                    }
+                });
             }
         });
     } else {

@@ -18,22 +18,52 @@
   rustup target add aarch64-apple-darwin x86_64-apple-darwin
   ```
 
-## Quick Start
+## Development & Verification Commands
 
 ```bash
 # 1. Install frontend dependencies
 npm install
 
-# 2. Run Rust & frontend checks and tests
-cargo test --workspace
+# 2. Frontend type-checking, unit/component tests, and production bundle
+npm run check
 npm test
+npm run build
 
-# 3. Run the desktop application in development mode
-npm run tauri dev
+# 3. Rust formatting, strict Clippy lints, and workspace unit/integration tests
+cargo fmt --check -p tiny-voices-core -p audio-engine -p speech-engine -p text-processor -p platform -p storage -p model-manager -p benchmark -p tiny-voices -p tiny-voices-tests
+cargo clippy --workspace --all-targets --no-deps -- -D warnings
+cargo test --workspace
 
-# 4. Build optimized release application and native installers
-npm run tauri build
+# 4. Run the desktop application in live development mode (with backend info logs)
+RUST_LOG=tiny_voices=info npm run tauri dev
 ```
+
+### One-Command Windows Verification Script
+
+From PowerShell on Windows, run the complete check pipeline (and optionally include release binaries + live TinyASR WAV transcription tests):
+
+```powershell
+.\scripts\verify-local.ps1
+.\scripts\verify-local.ps1 -IncludeReleaseBuild -TestAssetsDir "path\to\test-assets"
+```
+
+## Building Native Release Installers
+
+```bash
+# Windows x64 NSIS (.exe) / MSI (.msi) installers
+npx tauri build --bundles nsis,msi
+
+# macOS Apple Silicon (.dmg / .app)
+npx tauri build --target aarch64-apple-darwin --bundles dmg
+
+# macOS Intel (.dmg / .app)
+npx tauri build --target x86_64-apple-darwin --bundles dmg
+
+# macOS Universal binary (.dmg combining arm64 + x86_64)
+npx tauri build --target universal-apple-darwin --bundles dmg
+```
+
+Release artifacts are written under `target/release/bundle/` (or `target/<triple>/release/bundle/` on targeted macOS builds).
 
 ## Build Optimization Profile
 

@@ -19,9 +19,10 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
+    CoUninitialize,
 };
 use windows::Win32::System::Registry::{
-    HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW,
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW,
 };
 use windows::Win32::System::Threading::{
     GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -279,9 +280,20 @@ fn is_current_process_elevated() -> bool {
     }
 }
 
+struct ComApartmentGuard(bool);
+
+impl Drop for ComApartmentGuard {
+    fn drop(&mut self) {
+        if self.0 {
+            unsafe { CoUninitialize() };
+        }
+    }
+}
+
 fn check_focused_password_uia() -> bool {
     unsafe {
-        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let should_uninit = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+        let _guard = ComApartmentGuard(should_uninit);
         let Ok(uia) =
             CoCreateInstance::<_, IUIAutomation>(&CUIAutomation, None, CLSCTX_INPROC_SERVER)
         else {
@@ -409,16 +421,18 @@ fn send_ctrl_combo(key: VIRTUAL_KEY) -> Result<()> {
     Ok(())
 }
 
-fn query_windows_mic_privacy() -> String {
+fn read_reg_string(
+    hive: HKEY,
+    subkey: windows::core::PCWSTR,
+    value: windows::core::PCWSTR,
+) -> Option<String> {
     let mut buf = [0u16; 64];
     let mut size = (buf.len() * 2) as u32;
     let status = unsafe {
         RegGetValueW(
-            HKEY_CURRENT_USER,
-            w!(
-                "Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone"
-            ),
-            w!("Value"),
+            hive,
+            subkey,
+            value,
             RRF_RT_REG_SZ,
             None,
             Some(buf.as_mut_ptr().cast()),
@@ -427,11 +441,36 @@ fn query_windows_mic_privacy() -> String {
     };
     if status.is_ok() && size >= 2 {
         let len = (size as usize / 2).saturating_sub(1);
-        let val = String::from_utf16_lossy(&buf[..len]);
-        if val.eq_ignore_ascii_case("Allow") {
-            return "granted".into();
-        }
-        if val.eq_ignore_ascii_case("Deny") {
+        return Some(String::from_utf16_lossy(&buf[..len]));
+    }
+    None
+}
+
+fn query_windows_mic_privacy() -> String {
+    let checks = [
+        (
+            HKEY_LOCAL_MACHINE,
+            w!(
+                "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone"
+            ),
+        ),
+        (
+            HKEY_CURRENT_USER,
+            w!(
+                "Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone"
+            ),
+        ),
+        (
+            HKEY_CURRENT_USER,
+            w!(
+                "Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone\\NonPackaged"
+            ),
+        ),
+    ];
+    for (hive, subkey) in checks {
+        if let Some(val) = read_reg_string(hive, subkey, w!("Value"))
+            && val.eq_ignore_ascii_case("Deny")
+        {
             return "denied".into();
         }
     }

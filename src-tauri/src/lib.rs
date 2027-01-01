@@ -23,12 +23,14 @@ pub fn run() {
         .init();
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            focus_main_window(app);
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if !argv.iter().any(|arg| arg == "--autostart") {
+                focus_main_window(app);
+            }
         }))
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            None,
+            Some(vec!["--autostart"]),
         ))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
@@ -40,17 +42,61 @@ pub fn run() {
             let state = AppState::initialize(app_data_dir)
                 .expect("failed initializing Tiny Voices backend");
             let settings = state.storage.load_settings().unwrap_or_default();
+            let runtime = std::sync::Arc::clone(&state.runtime);
+            let storage = std::sync::Arc::clone(&state.storage);
+            let platform_ref = std::sync::Arc::clone(&state.platform);
+            let model_manager = std::sync::Arc::clone(&state.model_manager);
 
-            init_overlay(app.handle(), state.platform.as_ref());
+            // Manage application state BEFORE creating any WebView window so early IPC calls
+            // from frontend `onMount` can never race backend state initialization.
+            app.manage(state);
+
+            let launched_at_login = std::env::args().any(|arg| arg == "--autostart");
+            let start_hidden = launched_at_login && settings.onboarding_completed;
+            let window_configs = app.config().app.windows.clone();
+            for win_cfg in &window_configs {
+                let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), win_cfg)?;
+                if win_cfg.label == "main" && start_hidden {
+                    builder = builder.visible(false);
+                }
+                builder.build()?;
+            }
+
+            init_overlay(app.handle(), platform_ref.as_ref());
             init_tray(app.handle())?;
 
             if let Err(err) = register_primary_shortcut(app.handle(), &settings.shortcut_dictate) {
                 tracing::warn!("initial global shortcut conflict: {err}");
             }
 
+            if settings.preload_models && !settings.low_memory_mode {
+                let preload_lang = settings
+                    .manual_language
+                    .clone()
+                    .or_else(|| settings.last_confident_language.clone())
+                    .unwrap_or_else(|| "en".into());
+                let preload_threads = speech_engine::ModelRuntime::resolve_threads(
+                    settings.cpu_threads,
+                    settings.battery_saver_mode,
+                );
+                let use_tinypar = settings.use_tinypar;
+                let preload_rt = std::sync::Arc::clone(&runtime);
+                std::thread::Builder::new()
+                    .name("tv-model-preload".into())
+                    .spawn(move || {
+                        if let Err(err) = preload_rt.load_for_language(
+                            &model_manager,
+                            &preload_lang,
+                            preload_threads,
+                            use_tinypar,
+                        ) {
+                            tracing::warn!("background model preload skipped: {err}");
+                        }
+                    })
+                    .ok();
+            }
+
             // Lightweight idle memory watchdog: releases ~120 MiB ASR model when inactive beyond configured threshold.
-            let runtime = std::sync::Arc::clone(&state.runtime);
-            let storage = std::sync::Arc::clone(&state.storage);
             std::thread::Builder::new()
                 .name("tv-idle-unload".into())
                 .spawn(move || {
@@ -70,7 +116,6 @@ pub fn run() {
                 })
                 .ok();
 
-            app.manage(state);
             Ok(())
         })
         .on_window_event(|window, event| {

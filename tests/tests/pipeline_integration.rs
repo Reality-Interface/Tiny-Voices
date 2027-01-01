@@ -214,3 +214,27 @@ fn real_tinyasr_offline_transcription_if_fixtures_present() {
 
     let _ = std::fs::remove_dir_all(&temp);
 }
+
+#[test]
+fn platform_permissions_and_audio_discovery_succeed_quickly() {
+    let t0 = std::time::Instant::now();
+    let plat = platform::current_platform();
+    let perms = plat.permission_status();
+    let perm_ms = t0.elapsed().as_millis();
+    println!("PERMS ({perm_ms} ms): {:?}", perms);
+    assert!(!perms.microphone.is_empty());
+    assert!(!perms.accessibility.is_empty());
+
+    let t1 = std::time::Instant::now();
+    let mics = audio_engine::list_input_devices();
+    let mic_ms = t1.elapsed().as_millis();
+    println!("MICS ({mic_ms} ms): {:?}", mics);
+    assert!(mics.is_ok(), "list_input_devices failed: {:?}", mics.err());
+
+    let temp = unique_temp_dir("tv_diag_mgr");
+    let mgr = ModelManager::new(&temp).unwrap();
+    let packs = mgr.list_packs();
+    println!("PACKS: {}", packs.len());
+    assert!(!packs.is_empty());
+    let _ = std::fs::remove_dir_all(&temp);
+}

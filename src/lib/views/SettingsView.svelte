@@ -4,7 +4,6 @@
   import { store } from "$lib/stores/app.svelte";
   import { api } from "$lib/api/client";
   import { formatBytes } from "$lib/utils";
-  import { enable as enableAutostart, disable as disableAutostart } from "@tauri-apps/plugin-autostart";
   import type { BenchmarkReport, PrivacyStorageInfo } from "$lib/api/types";
   import Activity from "@lucide/svelte/icons/activity";
   import Shield from "@lucide/svelte/icons/shield";
@@ -23,13 +22,7 @@
   }
 
   async function toggleAutostart(next: boolean) {
-    try {
-      if (next) await enableAutostart();
-      else await disableAutostart();
-      await patch({ startAtLogin: next });
-    } catch (err) {
-      store.notify(String(err), "error");
-    }
+    await patch({ startAtLogin: next });
   }
 
   async function runBench() {

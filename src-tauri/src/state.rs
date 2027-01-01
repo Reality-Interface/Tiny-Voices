@@ -56,20 +56,6 @@ impl AppState {
 
         if let Ok(settings) = storage.load_settings() {
             let _ = storage.purge_expired_history(settings.history_retention_days);
-            if settings.preload_models && !settings.low_memory_mode {
-                let lang = settings
-                    .manual_language
-                    .as_deref()
-                    .or(settings.last_confident_language.as_deref())
-                    .unwrap_or("en")
-                    .to_string();
-                let threads = ModelRuntime::resolve_threads(
-                    settings.cpu_threads,
-                    settings.battery_saver_mode,
-                );
-                let _ =
-                    runtime.load_for_language(&model_manager, &lang, threads, settings.use_tinypar);
-            }
         }
 
         let initial_snapshot = DictationSnapshot {

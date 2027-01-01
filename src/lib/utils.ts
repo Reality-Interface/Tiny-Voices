@@ -23,6 +23,23 @@ export function formatDuration(ms: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+/** Formats raw OS permission status strings cleanly without underscores. */
+export function formatPermissionLabel(value?: string | null, fallback = "Checking…"): string {
+  if (!value) return fallback;
+  switch (value.toLowerCase()) {
+    case "granted":
+      return "Granted";
+    case "denied":
+      return "Denied";
+    case "prompt":
+      return "Ask when used";
+    case "not_required":
+      return "Not required";
+    default:
+      return value.replaceAll("_", " ");
+  }
+}
+
 /** Converts a browser KeyboardEvent into a Tauri global-shortcut string (returns null for bare modifiers). */
 export function formatShortcutFromEvent(e: KeyboardEvent): string | null {
   const ignore = new Set(["Control", "Shift", "Alt", "Meta", "OS", "AltGraph"]);

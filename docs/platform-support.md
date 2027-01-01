@@ -14,17 +14,20 @@ Tiny Voices targets **Windows** and **macOS** from one shared Rust + Svelte code
 
 ## Windows Native Behavior (10, 11, and Future Releases)
 
-- Uses standard stable Win32 APIs (`GetForegroundWindow`, `GetWindowThreadProcessId`, `QueryFullProcessImageNameW`, `OpenProcessToken` / `GetTokenInformation` elevation check, `SendInput` with `KEYEVENTF_UNICODE` UTF-16 surrogate support) and Windows UI Automation (`IUIAutomation` `IsPassword`) without relying on undocumented OS internals.
+- Uses standard stable Win32 APIs (`GetForegroundWindow`, `GetWindowThreadProcessId`, `QueryFullProcessImageNameW`, `OpenProcessToken` / `GetTokenInformation` elevation check, `SendInput` with `KEYEVENTF_UNICODE` UTF-16 surrogate support) and Windows UI Automation (`IUIAutomation` `IsPassword`) with RAII COM cleanup (`CoUninitialize`) and multi-key microphone privacy inspection (`HKLM` + `HKCU` + `ConsentStore\microphone\NonPackaged`).
 - **UIPI & Elevation Guard**: Detects when the foreground window belongs to an elevated process while Tiny Voices runs unprivileged, refusing silent injection and falling back to safe copy/review. Never requests UAC elevation.
-- **Focus-Safe Overlay**: Applies `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST` so clicking or showing the widget never steals keyboard focus. Supports multi-monitor work areas and per-monitor DPI scaling.
+- **Non-Blocking Audio Enumeration**: Runs CPAL WASAPI endpoint discovery on a dedicated worker thread outside the GUI STA thread with a 4-second driver timeout guard.
+- **Focus-Safe Overlay**: Applies `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST` with physical per-monitor pixel coordinates for clean placement across mixed high-DPI displays and multi-monitor taskbars.
+- **Auto-Start (`--autostart`)**: Integrates via Tauri `autostart` (HKCU `Run` registry entry), starting quietly in the system tray once onboarding is finished and synchronizing with external Windows Startup changes.
 - **WebView2**: Pre-installed on Windows 11; NSIS/MSI bootstrapper handles Windows 10 systems cleanly.
 
 ## macOS Native Behavior (Apple Silicon & Intel)
 
-- Uses `NSWorkspace.sharedWorkspace.frontmostApplication` (bundle ID + localized name + PID) and CoreAudio via CPAL.
-- **Permissions**: Declares `NSMicrophoneUsageDescription` in `Info.plist` and hardened runtime audio entitlement in `entitlements.plist`. Checks `AXIsProcessTrusted()` before global insertion and shows guided setup steps if Accessibility is not yet granted.
+- Uses Objective-C `@autoreleasepool` guards around `NSWorkspace.sharedWorkspace.frontmostApplication` (bundle ID + localized name + PID), `NSProcessInfo` OS version detection, and CoreAudio via CPAL.
+- **Permissions**: Declares `NSMicrophoneUsageDescription` in `Info.plist` and hardened runtime audio entitlement in `entitlements.plist`. Queries real-time microphone authorization via `AVFoundation` (`AVCaptureDevice`) and Accessibility status via `AXIsProcessTrusted()`, surfacing guided OS settings steps whenever denied.
 - **Secure Input Guard**: Checks `IsSecureEventInputEnabled()` and password subrole (`AXSecureTextField`) before attempting keystroke synthesis.
 - **Non-Activating Overlay**: Configures the overlay panel with non-activating behavior and `NSWindowCollectionBehavior` flags (`canJoinAllSpaces`, `fullScreenAuxiliary`) so it floats cleanly without activating Tiny Voices.
+- **Auto-Start (`--autostart`)**: Registers a user `LaunchAgent` under `~/Library/LaunchAgents/`, launching silently into the macOS menu bar after login once onboarding completes.
 
 ## Safe Insertion Contract
 

@@ -16,12 +16,15 @@ See [docs/build-and-setup.md](docs/build-and-setup.md) for prerequisite installa
 Before opening a pull request, verify:
 
 ```powershell
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --check -p tiny-voices-core -p audio-engine -p speech-engine -p text-processor -p platform -p storage -p model-manager -p benchmark -p tiny-voices -p tiny-voices-tests
+cargo clippy --workspace --all-targets --no-deps -- -D warnings
 cargo test --workspace
 npm run check
 npm test
+npm run build
 ```
+
+On Windows, you can run all checks in one step via `.\scripts\verify-local.ps1`. See [docs/testing-and-signing.md](docs/testing-and-signing.md) for live speech and auto-start verification.
 
 ## Pull Request Checklist
 

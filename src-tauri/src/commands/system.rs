@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use speech_engine::ModelRuntime;
 use storage::PrivacyStorageInfo;
 use tauri::{AppHandle, Emitter, State};
+use tauri_plugin_autostart::ManagerExt;
 use tiny_voices_core::{AppSettings, AudioDeviceInfo, ForegroundContext, PermissionStatus};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -23,8 +24,15 @@ pub struct EngineStatus {
 }
 
 #[tauri::command]
-pub fn get_settings(state: State<'_, AppState>) -> Result<AppSettings, String> {
-    state.storage.load_settings().map_err(|e| e.to_string())
+pub fn get_settings(app: AppHandle, state: State<'_, AppState>) -> Result<AppSettings, String> {
+    let mut settings = state.storage.load_settings().map_err(|e| e.to_string())?;
+    if let Ok(os_enabled) = app.autolaunch().is_enabled()
+        && os_enabled != settings.start_at_login
+    {
+        settings.start_at_login = os_enabled;
+        let _ = state.storage.save_settings(&settings);
+    }
+    Ok(settings)
 }
 
 #[tauri::command]
@@ -42,6 +50,18 @@ pub fn update_settings(
         return Err(err.to_string());
     }
 
+    if prev.start_at_login != settings.start_at_login {
+        let manager = app.autolaunch();
+        let res = if settings.start_at_login {
+            manager.enable()
+        } else {
+            manager.disable()
+        };
+        if let Err(err) = res {
+            return Err(format!("could not update OS start-at-login setting: {err}"));
+        }
+    }
+
     if settings.low_memory_mode {
         state.runtime.unload_lid();
     }
@@ -54,35 +74,64 @@ pub fn update_settings(
 }
 
 #[tauri::command]
-pub fn list_microphones() -> Result<Vec<AudioDeviceInfo>, String> {
-    list_input_devices().map_err(|e| e.to_string())
+pub async fn list_microphones() -> Result<Vec<AudioDeviceInfo>, String> {
+    let devices = tauri::async_runtime::spawn_blocking(list_input_devices)
+        .await
+        .map_err(|e| format!("microphone enumeration worker failed: {e}"))?
+        .map_err(|e| {
+            tracing::warn!("list_microphones failed: {e}");
+            e.to_string()
+        })?;
+    tracing::info!(
+        "list_microphones enumerated {} input device(s)",
+        devices.len()
+    );
+    Ok(devices)
 }
 
 #[tauri::command]
-pub fn get_permission_status(state: State<'_, AppState>) -> PermissionStatus {
-    state.platform.permission_status()
+pub async fn get_permission_status(state: State<'_, AppState>) -> Result<PermissionStatus, String> {
+    let platform = std::sync::Arc::clone(&state.platform);
+    let status = tauri::async_runtime::spawn_blocking(move || platform.permission_status())
+        .await
+        .map_err(|e| format!("permission status check failed: {e}"))?;
+    tracing::info!(
+        "get_permission_status -> mic={} ax={} platform={} arch={}",
+        status.microphone,
+        status.accessibility,
+        status.platform,
+        status.arch
+    );
+    Ok(status)
 }
 
 #[tauri::command]
-pub fn get_foreground_app(state: State<'_, AppState>) -> Result<ForegroundContext, String> {
-    state
-        .platform
-        .active_foreground()
+pub async fn get_foreground_app(state: State<'_, AppState>) -> Result<ForegroundContext, String> {
+    let platform = std::sync::Arc::clone(&state.platform);
+    tauri::async_runtime::spawn_blocking(move || platform.active_foreground())
+        .await
+        .map_err(|e| format!("foreground window check failed: {e}"))?
         .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn get_engine_status(state: State<'_, AppState>) -> EngineStatus {
-    let stats = state.model_manager.storage_stats();
-    EngineStatus {
-        tinyasr_version: stats.tinyasr_version,
-        model_loaded: state.runtime.is_asr_loaded(),
-        has_vad: stats.has_vad,
-        has_lid: stats.has_lid,
-        has_para: stats.has_para,
-        installed_packs: stats.installed_packs,
-        recommended_threads: speech_engine::recommended_threads(),
-    }
+pub async fn get_engine_status(state: State<'_, AppState>) -> Result<EngineStatus, String> {
+    let mgr = std::sync::Arc::clone(&state.model_manager);
+    let runtime = std::sync::Arc::clone(&state.runtime);
+    tauri::async_runtime::spawn_blocking(move || {
+        let stats = mgr.storage_stats();
+        EngineStatus {
+            tinyasr_version: stats.tinyasr_version,
+            model_loaded: runtime.is_asr_loaded(),
+            has_vad: stats.has_vad,
+            has_lid: stats.has_lid,
+            has_para: stats.has_para,
+            installed_packs: stats.installed_packs,
+            recommended_threads: speech_engine::recommended_threads(),
+        }
+    })
+    .await
+    .map_err(|e| format!("engine status check failed: {e}"))
 }
 
 #[tauri::command]

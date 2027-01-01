@@ -210,9 +210,18 @@
   <!-- Quick controls grid -->
   <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
     <div class="rounded-xl border border-border bg-surface p-3.5 space-y-2">
-      <div class="flex items-center gap-2 text-xs font-medium">
-        <Mic size={14} class="text-accent" />
-        Microphone
+      <div class="flex items-center justify-between gap-2 text-xs font-medium">
+        <span class="flex items-center gap-2">
+          <Mic size={14} class="text-accent" />
+          Microphone
+        </span>
+        <button
+          type="button"
+          class="text-[11px] text-fg-muted hover:text-fg transition-colors"
+          onclick={() => void store.refreshEnvironment()}
+        >
+          {store.environmentLoading ? "Scanning…" : "Refresh"}
+        </button>
       </div>
       <select
         aria-label="Microphone device"

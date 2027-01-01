@@ -99,6 +99,9 @@ class AppStore {
   microphones = $state<AudioDeviceInfo[]>([]);
   permissions = $state<PermissionStatus | null>(null);
   engineStatus = $state<EngineStatus | null>(null);
+  environmentLoading = $state(false);
+  permissionError = $state<string | null>(null);
+  microphoneError = $state<string | null>(null);
   packs = $state<LanguagePackInfo[]>([]);
   downloadProgress = $state<Record<string, DownloadProgress>>({});
   dictionary = $state<DictionaryEntry[]>([]);
@@ -115,35 +118,86 @@ class AppStore {
     }, 4200);
   }
 
+  private withTimeout<T>(promise: Promise<T>, label: string, ms = 6000): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
+      promise.then(
+        (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        (err) => {
+          clearTimeout(timer);
+          reject(err);
+        },
+      );
+    });
+  }
+
+  async refreshEnvironment(): Promise<void> {
+    this.environmentLoading = true;
+    this.permissionError = null;
+    this.microphoneError = null;
+
+    const [micsRes, permsRes, engineRes] = await Promise.allSettled([
+      this.withTimeout(api.listMicrophones(), "Microphone scan"),
+      this.withTimeout(api.getPermissionStatus(), "Permission check"),
+      this.withTimeout(api.getEngineStatus(), "Engine status check"),
+    ]);
+
+    if (micsRes.status === "fulfilled") {
+      this.microphones = micsRes.value;
+    } else {
+      this.microphoneError = String(micsRes.reason);
+    }
+
+    if (permsRes.status === "fulfilled") {
+      this.permissions = permsRes.value;
+    } else {
+      this.permissionError = String(permsRes.reason);
+    }
+
+    if (engineRes.status === "fulfilled") {
+      this.engineStatus = engineRes.value;
+    }
+
+    this.environmentLoading = false;
+  }
+
   async bootstrap(): Promise<void> {
-    try {
-      const [settings, snap, mics, perms, engine, packs, dict, snips, profs] = await Promise.all([
+    applyAppearance(this.settings);
+
+    const [settingsRes, snapRes, packsRes, dictRes, snipsRes, profsRes] = await Promise.all([
+      Promise.allSettled([
         api.getSettings(),
         api.getDictationSnapshot(),
-        api.listMicrophones(),
-        api.getPermissionStatus(),
-        api.getEngineStatus(),
         api.listLanguagePacks(),
         api.listDictionary(),
         api.listSnippets(),
         api.listProfiles(),
-      ]);
-      this.settings = settings;
-      this.dictation = snap;
-      this.microphones = mics;
-      this.permissions = perms;
-      this.engineStatus = engine;
-      this.packs = packs;
-      this.dictionary = dict;
-      this.snippets = snips;
-      this.profiles = profs;
-      applyAppearance(settings);
-      if (settings.historyEnabled && !settings.privacyMode) {
-        this.history = await api.listHistory();
+      ]),
+      this.refreshEnvironment(),
+    ]).then(([coreResults]) => coreResults);
+
+    if (settingsRes.status === "fulfilled") {
+      this.settings = settingsRes.value;
+      applyAppearance(this.settings);
+      if (this.settings.historyEnabled && !this.settings.privacyMode) {
+        try {
+          this.history = await api.listHistory();
+        } catch (err) {
+          this.notify(String(err), "error");
+        }
       }
-    } catch (err) {
-      this.notify(String(err), "error");
+    } else {
+      this.notify(String(settingsRes.reason), "error");
     }
+
+    if (snapRes.status === "fulfilled") this.dictation = snapRes.value;
+    if (packsRes.status === "fulfilled") this.packs = packsRes.value;
+    if (dictRes.status === "fulfilled") this.dictionary = dictRes.value;
+    if (snipsRes.status === "fulfilled") this.snippets = snipsRes.value;
+    if (profsRes.status === "fulfilled") this.profiles = profsRes.value;
 
     await api.onDictationState((snap) => {
       this.dictation = snap;

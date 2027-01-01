@@ -1,7 +1,11 @@
 //! Focus-safe 240x52 floating recording overlay management.
 
 use platform::PlatformBackend;
-use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Position, Size, WebviewWindow};
+use tauri::{AppHandle, LogicalSize, Manager, Size, WebviewWindow};
+#[cfg(not(target_os = "windows"))]
+use tauri::{LogicalPosition, Position};
+#[cfg(target_os = "windows")]
+use tauri::{PhysicalPosition, Position};
 use tiny_voices_core::DictationState;
 
 const OVERLAY_WIDTH: i32 = 240;
@@ -30,8 +34,23 @@ pub fn sync_overlay_for_state(
         return;
     };
     if state.shows_overlay() {
-        let (x, y) = platform.default_overlay_position(OVERLAY_WIDTH, OVERLAY_HEIGHT);
-        let _ = win.set_position(Position::Logical(LogicalPosition::new(x as f64, y as f64)));
+        #[cfg(target_os = "windows")]
+        {
+            // Windows `GetMonitorInfoW` returns physical pixels; keep coordinates physical for high-DPI monitors.
+            let scale = win.scale_factor().unwrap_or(1.0);
+            let phys_w = (f64::from(OVERLAY_WIDTH) * scale).round() as i32;
+            let phys_h = (f64::from(OVERLAY_HEIGHT) * scale).round() as i32;
+            let (x, y) = platform.default_overlay_position(phys_w, phys_h);
+            let _ = win.set_position(Position::Physical(PhysicalPosition::new(x, y)));
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            let (x, y) = platform.default_overlay_position(OVERLAY_WIDTH, OVERLAY_HEIGHT);
+            let _ = win.set_position(Position::Logical(LogicalPosition::new(
+                f64::from(x),
+                f64::from(y),
+            )));
+        }
         apply_platform_flags(&win, platform);
         let _ = win.show();
     } else {

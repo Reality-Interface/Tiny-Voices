@@ -1,8 +1,13 @@
 # Troubleshooting Guide
 
 ## Microphone Not Detected or Permission Denied
-- **Windows 10/11**: Open *Settings → Privacy & security → Microphone* and ensure desktop apps are allowed to access your microphone. Verify the selected input device is not disabled or captured exclusively by another app.
-- **macOS**: Open *System Settings → Privacy & Security → Microphone* and enable **Tiny Voices**. If previously denied, restart Tiny Voices after granting access.
+- **Windows 10/11**: Open *Settings → Privacy & security → Microphone* and ensure desktop apps are allowed to access your microphone. Verify the selected input device is not disabled or captured exclusively by another app, then click **Refresh** in Onboarding Step 2 or Overview.
+- **macOS**: Open *System Settings → Privacy & Security → Microphone* and enable **Tiny Voices**. Click **Refresh** (or restart Tiny Voices if previously denied) to update status.
+- **Device scan errors:** If a virtual or Bluetooth driver fails or times out, Tiny Voices automatically preserves OS permissions and lets you fall back to **System Default Microphone**.
+
+## Start at Login Not Triggering or Opening Full Window
+- Ensure **Start at login** is switched on in **Onboarding Step 4** or **Settings → Performance & System**.
+- Tiny Voices synchronizes with Windows Task Manager (*Startup apps*) and macOS (*System Settings → General → Login Items* / `~/Library/LaunchAgents`). Once initial setup finishes, OS login launches Tiny Voices quietly into the system tray / menu bar with `--autostart`.
 
 ## Text Not Inserting Into Target Application
 - **macOS Accessibility**: System-wide text insertion requires *System Settings → Privacy & Security → Accessibility*. Without it, Tiny Voices falls back to Copy-Only / Review mode.

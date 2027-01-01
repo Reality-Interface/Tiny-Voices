@@ -8,8 +8,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, State};
 
 #[tauri::command]
-pub fn list_language_packs(state: State<'_, AppState>) -> Vec<LanguagePackInfo> {
-    state.model_manager.list_packs()
+pub async fn list_language_packs(
+    state: State<'_, AppState>,
+) -> Result<Vec<LanguagePackInfo>, String> {
+    let mgr = Arc::clone(&state.model_manager);
+    tauri::async_runtime::spawn_blocking(move || mgr.list_packs())
+        .await
+        .map_err(|e| format!("failed listing language packs: {e}"))
 }
 
 #[tauri::command]

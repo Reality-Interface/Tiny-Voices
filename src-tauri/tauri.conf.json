@@ -13,6 +13,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "Tiny Voices",
         "url": "index.html",
         "width": 1080,
@@ -24,6 +25,7 @@
       },
       {
         "label": "overlay",
+        "create": false,
         "title": "Tiny Voices Widget",
         "url": "overlay.html",
         "width": 240,

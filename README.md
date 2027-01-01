@@ -72,10 +72,13 @@ Prerequisites: **Rust 1.85+**, **Node.js 20+**, and platform build tools (MSVC/L
 
 ```bash
 npm install
-npm test
+npm run check && npm test && npm run build
+cargo clippy --workspace --all-targets --no-deps -- -D warnings
 cargo test --workspace
 npm run tauri build
 ```
+
+See **[Build & Setup](docs/build-and-setup.md)** and **[Testing & Code Signing](docs/testing-and-signing.md)** for full instructions across Windows and macOS (including offline model fixtures, auto-start testing, and code signing).
 
 </details>
 

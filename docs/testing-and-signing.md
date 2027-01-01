@@ -16,13 +16,27 @@ cargo clippy --workspace --all-targets --no-deps -- -D warnings
 cargo test --workspace
 ```
 
-### End-to-End Speech Recognition Verification
+### End-to-End Speech Recognition & Platform Discovery Verification
 To execute the live `tinyasr` + `tinylid` + `silero_vad` + `tinypar` audio integration test against downloaded models and sample WAV audio:
 
 ```powershell
 $env:TINY_VOICES_TEST_ASSETS = "path\to\test-assets"
 cargo test --workspace real_tinyasr_offline_transcription_if_fixtures_present -- --nocapture
 ```
+
+To verify OS permissions, CPAL microphone enumeration, and catalog loading timing:
+
+```bash
+cargo test --workspace platform_permissions_and_audio_discovery_succeed_quickly -- --nocapture
+```
+
+### Live Desktop & Auto-Start Verification
+1. **Desktop UI & IPC logs:** Run `RUST_LOG=tiny_voices=info npm run tauri dev` (Windows or macOS) and confirm startup logs emit `get_permission_status` and `list_microphones` without blocking Onboarding Step 2 (`Microphone Access` / `System Text Insertion` resolve immediately).
+2. **Start at Login (Windows & macOS):** Toggle **Start at login** in **Onboarding Step 4** or **Settings → Performance & System**:
+   - **Windows:** Confirms registration with `--autostart` under HKCU `Software\Microsoft\Windows\CurrentVersion\Run` and syncs with Task Manager → Startup apps.
+   - **macOS:** Installs the LaunchAgent plist under `~/Library/LaunchAgents/` with `--autostart`.
+   - Launching `tiny-voices --autostart` after completing onboarding opens silently in the system tray / menu bar without stealing desktop focus.
+3. **Cross-Platform CI Matrix:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs automated checks across `ubuntu-latest` (frontend), `windows-latest` (`x86_64`), `macos-15` (`aarch64-apple-darwin`), and `macos-15-intel` (`x86_64-apple-darwin`) on pushes to `main` and `dev` as well as pull requests.
 
 ---
 
@@ -54,7 +68,7 @@ For users worldwide to install and run Tiny Voices seamlessly without macOS Gate
 
 | Method | Cost | Setup & Security Model | SmartScreen / Windows Trust |
 |---|---|---|---|
-| **Option A: Microsoft Artifact Signing** (formerly Trusted Signing) | **$9.99 / mo** (5,000 signatures/mo) | Azure cloud HSM integrated directly into `tauri build` (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SIGNING_ACCOUNT`, `AZURE_SIGNING_PROFILE`, plus OIDC or `AZURE_CLIENT_SECRET`); signs inner `tiny-voices.exe` + outer installers | Public Trust Authenticode; supports US/CA individuals and global orgs; builds SmartScreen reputation over releases |
+| **Option A: Microsoft Artifact Signing** (formerly Trusted Signing) | **$9.99 / mo** (5,000 signatures/mo) | Azure cloud HSM integrated directly into `tauri build` (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SIGNING_ACCOUNT`, `AZURE_SIGNING_PROFILE`, plus OIDC or `AZURE_CLIENT_SECRET`); signs inner `tiny-voices.exe` + outer installers | Public Trust Authenticode (individual validation available in US/CA; org validation globally); builds SmartScreen reputation over releases |
 | **Option B: Traditional OV / EV Code Signing `.pfx`** | Vendor fee | Encrypted `.pfx` (`WINDOWS_CERTIFICATE_BASE64`, `WINDOWS_CERTIFICATE_PASSWORD`) passed cleanly to `signtool.exe` during `tauri build` | Trusted CA Authenticode; SmartScreen reputation accrues with downloads |
 | **Option C: SignPath (Only if OSI Open-Source)** | Free for OSI FOSS | Wired conditionally via `SIGNPATH_ENABLED=true` if project later ships an OSI open-source edition | Trusted publisher (`SignPath Foundation`) |
 

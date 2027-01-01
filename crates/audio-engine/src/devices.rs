@@ -1,10 +1,31 @@
 //! Native input audio device discovery and selection via CPAL (WASAPI on Windows, CoreAudio on macOS).
 
 use cpal::traits::{DeviceTrait, HostTrait};
+use std::sync::mpsc;
+use std::time::Duration;
 use tiny_voices_core::{AudioDeviceInfo, CoreError, Result};
 
+const DEVICE_ENUM_TIMEOUT: Duration = Duration::from_secs(4);
+
 /// Enumerates all available microphone/line-in capture devices on the host.
+///
+/// Runs CPAL enumeration on a fresh OS worker thread so WASAPI COM initializes cleanly
+/// outside GUI STA threads and stalled audio drivers cannot hang callers indefinitely.
 pub fn list_input_devices() -> Result<Vec<AudioDeviceInfo>> {
+    let (tx, rx) = mpsc::sync_channel(1);
+    std::thread::Builder::new()
+        .name("tv-audio-enum".into())
+        .spawn(move || {
+            let _ = tx.send(enumerate_cpal_input_devices());
+        })
+        .map_err(|e| CoreError::AudioDevice(format!("failed spawning audio enum thread: {e}")))?;
+
+    rx.recv_timeout(DEVICE_ENUM_TIMEOUT).map_err(|_| {
+        CoreError::AudioDevice("timed out waiting for host audio device enumeration".to_string())
+    })?
+}
+
+fn enumerate_cpal_input_devices() -> Result<Vec<AudioDeviceInfo>> {
     let host = cpal::default_host();
     let default_name = host.default_input_device().and_then(|d| d.name().ok());
 
