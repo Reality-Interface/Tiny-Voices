@@ -6,8 +6,8 @@ Tiny Voices is distributed under the **Tiny Voices Software License** ([LICENSE]
 
 | Component | Source | Pinned Revision | License | Notes |
 |---|---|---|---|---|
-| **TinyASR** (`tinyasr`) | [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) | `82df8aaa266baacd80f54f80459028dd24e55b31` | Apache-2.0 | Zero-dependency Rust INT4 Zipformer/Zapformer runtime, includes TinyLID & TinyPar |
-| **TinyASR Models** (`*.tzf.gz`, `tinylid.bin.gz`, `tinypar.tpar.gz`) | [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) | `688bb321efd4609a4ff1378647faba0a6ce4e48e` | Apache-2.0 | Downloaded on demand with SHA-256 verification; trained primarily on YODAS v3 (CC BY 3.0) |
+| **TinyASR** (`tinyasr`) | [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) | `82df8aaa266baacd80f54f80459028dd24e55b31` | Apache-2.0 | Zero-dependency Rust INT4 Zipformer/Zapformer runtime by Daniil Karaush, includes TinyLID & TinyPar |
+| **TinyASR, TinyLID & TinyPar Models** (`*.tzf.gz`, `tinylid.bin.gz`, `tinypar.tpar.gz`) | [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) | `688bb321efd4609a4ff1378647faba0a6ce4e48e` | Apache-2.0 | Downloaded on demand with SHA-256 verification; trained primarily on [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (ESPnet, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)) with Uzbek collaboration by [kotib.ai](https://kotib.ai/) |
 | **Silero VAD** (`silero_vad.onnx.gz`) | [snakers4/silero-vad](https://github.com/snakers4/silero-vad) | Hosted in TinyASR models tree | MIT | Executed via TinyASR's pure-Rust Silero VAD v5/v6 implementation |
 
 ## Core Rust Crates

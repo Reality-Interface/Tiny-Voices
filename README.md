@@ -111,6 +111,22 @@ Measured directly on **Windows 11 x64** (8-core laptop CPU, no GPU) with quantiz
 
 ---
 
+## Speech Models & Credits
+
+Tiny Voices' offline speech engine would not exist without the work of these open-source model creators and dataset maintainers:
+
+| Component | Credit & Source | License | Role in Tiny Voices |
+|---|---|---|---|
+| **TinyASR** | [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) · [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) | Apache-2.0 | Fast, CPU-first INT4 speech recognition, punctuation, and timestamps across 75 languages |
+| **TinyLID** | Included in [TinyASR](https://github.com/dkaraush/tinyasr) | Apache-2.0 | 78-language spoken language identification |
+| **TinyPar** | Included in [TinyASR](https://github.com/dkaraush/tinyasr) | Apache-2.0 | Automatic paragraph splitting for longer transcripts (`>300` chars) |
+| **Silero VAD** | [snakers4/silero-vad](https://github.com/snakers4/silero-vad) | MIT | Frame-accurate speech vs. silence detection |
+| **YODAS v3 & kotib.ai** | [espnet/yodas3](https://huggingface.co/datasets/espnet/yodas3) · [kotib.ai](https://kotib.ai/) | CC BY 3.0 | Core multilingual training corpus and Uzbek benchmark collaboration |
+
+Full dependency details and pinned revisions are listed in **[NOTICE](NOTICE)** and **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.
+
+---
+
 ## License
 
 - **Tiny Voices Software:** Copyright © 2027 Reality Interface. All rights reserved. Users may download and run unmodified official releases free of charge; copying, modifying, creating derivative works, redistributing, or reusing the software or its source code without written permission is prohibited. See **[LICENSE](LICENSE)**.
