@@ -1,5 +1,7 @@
 //! macOS Apple Silicon & Intel native integration (CoreGraphics, Accessibility, AppKit, NSPasteboard).
 
+#![allow(unexpected_cfgs)] // `objc` 0.2 `msg_send!`/`class!` macros emit `cfg(feature = "cargo-clippy")`.
+
 use crate::clipboard::{copy_text, paste_with_conditional_restore};
 use crate::{InsertionOutcome, PlatformBackend};
 use core_foundation::base::{CFRelease, CFTypeRef, TCFType};
@@ -102,14 +104,15 @@ impl PlatformBackend for MacOsPlatform {
         }
 
         let current = self.active_foreground()?;
-        if let Some(expected) = expected_target {
-            if expected.process_id != 0 && current.process_id != expected.process_id {
-                copy_text(text)?;
-                return Ok(InsertionOutcome::DivertedFocusChanged(format!(
-                    "Focus changed from {} to {}; transcript kept for manual copy",
-                    expected.app_name, current.app_name
-                )));
-            }
+        if let Some(expected) = expected_target
+            && expected.process_id != 0
+            && current.process_id != expected.process_id
+        {
+            copy_text(text)?;
+            return Ok(InsertionOutcome::DivertedFocusChanged(format!(
+                "Focus changed from {} to {}; transcript kept for manual copy",
+                expected.app_name, current.app_name
+            )));
         }
 
         if current.is_protected_field {
@@ -229,7 +232,7 @@ unsafe fn is_ax_secure_text_field() -> bool {
         return false;
     }
     let cf_str = unsafe { CFString::wrap_under_create_rule(subrole_ref as CFStringRef) };
-    cf_str.to_string() == "AXSecureTextField"
+    cf_str == "AXSecureTextField"
 }
 
 fn post_unicode_string(text: &str) -> Result<()> {
