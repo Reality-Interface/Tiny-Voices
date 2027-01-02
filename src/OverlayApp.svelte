@@ -1,6 +1,8 @@
 <script lang="ts">
   import WaveformMeter from "$lib/components/WaveformMeter.svelte";
   import { api } from "$lib/api/client";
+  import { translate, type MessageKey } from "$lib/i18n";
+  import { resolveEffectiveTheme } from "$lib/stores/app.svelte";
   import { formatDuration } from "$lib/utils";
   import type { DictationSnapshot } from "$lib/api/types";
   import { onMount } from "svelte";
@@ -10,6 +12,11 @@
   import Square from "@lucide/svelte/icons/square";
   import X from "@lucide/svelte/icons/x";
   import AlertCircle from "@lucide/svelte/icons/circle-alert";
+
+  let uiLocale = $state("en");
+  let isDark = $state(true);
+  let manualLang = $state<string | null>(null);
+  let installedLangs = $state<string[]>(["en"]);
 
   let snap = $state<DictationSnapshot>({
     state: "listening",
@@ -26,45 +33,108 @@
     latencyMs: null,
   });
 
+  function tt(key: MessageKey): string {
+    return translate(uiLocale, key);
+  }
+
+  function applyOverlaySettings(s: { theme: "system" | "light" | "dark" | "high_contrast"; uiLocale?: string; manualLanguage?: string | null }) {
+    isDark = resolveEffectiveTheme(s.theme) !== "light";
+    uiLocale = s.uiLocale || "en";
+    manualLang = s.manualLanguage ?? null;
+  }
+
+  async function refreshPacks() {
+    try {
+      const packs = await api.listLanguagePacks();
+      const codes = packs
+        .filter((p) => p.installed && !p.isHelper)
+        .flatMap((p) => p.languages);
+      installedLangs = codes.length > 0 ? Array.from(new Set(codes)) : ["en"];
+    } catch {
+      installedLangs = ["en"];
+    }
+  }
+
+  async function cycleOverlayLanguage() {
+    await refreshPacks();
+    const cycleList: Array<string | null> = [null, ...installedLangs];
+    const currentKey = manualLang ?? snap.detectedLanguage ?? null;
+    const idx = cycleList.findIndex((c) => c === currentKey);
+    const next = cycleList[(idx + 1) % cycleList.length];
+    try {
+      await api.switchLiveLanguage(next ?? "auto");
+      manualLang = next;
+      if (next) {
+        snap = { ...snap, detectedLanguage: next };
+      }
+    } catch {
+      // Preserve active session safely if switch unavailable.
+    }
+  }
+
+  async function resetToAutoLanguage(e: MouseEvent) {
+    e.preventDefault();
+    try {
+      await api.switchLiveLanguage("auto");
+      manualLang = null;
+    } catch {
+      // Preserve safely.
+    }
+  }
+
   onMount(() => {
     void api.getDictationSnapshot().then((s) => (snap = s));
-    let unlisten: (() => void) | undefined;
-    void api.onDictationState((s) => (snap = s)).then((fn) => (unlisten = fn));
-    return () => unlisten?.();
+    void api.getSettings().then(applyOverlaySettings);
+    void refreshPacks();
+    let unlistenState: (() => void) | undefined;
+    let unlistenSettings: (() => void) | undefined;
+    void api.onDictationState((s) => (snap = s)).then((fn) => (unlistenState = fn));
+    void api.onSettingsUpdated(applyOverlaySettings).then((fn) => (unlistenSettings = fn));
+    return () => {
+      unlistenState?.();
+      unlistenSettings?.();
+    };
   });
 
-  const active = $derived(
-    ["listening", "speech_detected"].includes(snap.state)
-  );
+  const active = $derived(["loading_model", "listening", "speech_detected", "processing"].includes(snap.state));
   const label = $derived(
     snap.state === "loading_model"
-      ? "Load"
+      ? tt("popupStateLoad")
       : snap.state === "listening"
-        ? "Mic"
+        ? tt("popupStateMic")
         : snap.state === "speech_detected"
-          ? "Live"
+          ? tt("popupStateLive")
           : snap.state === "processing"
-            ? "Wait"
+            ? tt("popupStateWait")
             : snap.state === "ready_to_insert"
-              ? "Ready"
+              ? tt("popupStateReady")
               : snap.state === "completed"
-                ? "Done"
+                ? tt("popupStateDone")
                 : snap.state === "error"
-                  ? "Err"
+                  ? tt("popupStateErr")
                   : ""
   );
+  const langChip = $derived(manualLang ?? snap.detectedLanguage ?? tt("popupAutoCode"));
 </script>
 
 <div
-  class="flex h-[52px] w-[240px] items-center justify-between gap-2 rounded-full border border-white/20 bg-black/95 px-3 text-white shadow-lg"
+  class="flex h-[52px] w-[240px] items-center justify-between gap-2 rounded-full border px-3 shadow-lg transition-colors duration-150 {isDark
+    ? 'border-white/20 bg-black/95 text-white'
+    : 'border-neutral-300 bg-white/95 text-neutral-950'}"
 >
   <div class="flex items-center gap-2 min-w-0">
     <span
       class="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full {snap.state === 'error'
-        ? 'border border-dashed border-white/70 bg-white/10 text-white'
+        ? isDark
+          ? 'border border-dashed border-white/70 bg-white/10 text-white'
+          : 'border border-dashed border-neutral-800 bg-neutral-100 text-neutral-900'
         : active
-          ? 'bg-white text-black'
-          : 'bg-white/12 text-neutral-200'}"
+          ? isDark
+            ? 'bg-white text-black'
+            : 'bg-neutral-950 text-white'
+          : isDark
+            ? 'bg-white/12 text-neutral-200'
+            : 'bg-neutral-200 text-neutral-800'}"
       title={label}
     >
       {#if snap.state === "loading_model" || snap.state === "processing"}
@@ -78,42 +148,67 @@
       {/if}
     </span>
 
-    <WaveformMeter rms={snap.rmsLevel} active={active} bars={6} compact={true} onDark={true} />
+    <WaveformMeter
+      rms={snap.rmsLevel}
+      active={active}
+      bars={6}
+      compact={true}
+      onDark={isDark}
+      ariaLabel={tt("waveformAria")}
+    />
   </div>
 
   <div class="flex items-center gap-1.5 text-[11px]">
-    {#if snap.detectedLanguage}
-      <span class="rounded border border-white/15 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-white">
-        {snap.detectedLanguage}
-      </span>
-    {/if}
-    <span class="font-mono text-[10px] text-neutral-300">{formatDuration(snap.durationMs)}</span>
+    <button
+      type="button"
+      onclick={() => void cycleOverlayLanguage()}
+      oncontextmenu={resetToAutoLanguage}
+      aria-label={tt("popupSwitchLangAria")}
+      title={tt("popupSwitchLangTitle")}
+      class="rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase transition-colors cursor-pointer {isDark
+        ? 'border-white/15 bg-white/10 text-white hover:bg-white/20'
+        : 'border-neutral-300 bg-neutral-100 text-neutral-900 hover:bg-neutral-200'}"
+    >
+      {langChip}
+    </button>
+    <span class="font-mono text-[10px] {isDark ? 'text-neutral-300' : 'text-neutral-600'}">
+      {formatDuration(snap.durationMs)}
+    </span>
   </div>
 
   <div class="flex items-center gap-1">
     {#if active}
       <button
         type="button"
-        aria-label="Stop dictation"
+        aria-label={tt("popupStopAria")}
+        title={tt("popupStopAria")}
         onclick={() => void api.stopDictation()}
-        class="flex h-6 w-6 items-center justify-center rounded-full bg-white text-black hover:bg-neutral-200 transition-colors cursor-pointer"
+        class="flex h-6 w-6 items-center justify-center rounded-full transition-colors cursor-pointer {isDark
+          ? 'bg-white text-black hover:bg-neutral-200'
+          : 'bg-neutral-950 text-white hover:bg-neutral-800'}"
       >
         <Square size={10} />
       </button>
       <button
         type="button"
-        aria-label="Cancel dictation"
+        aria-label={tt("popupCancelAria")}
+        title={tt("popupCancelAria")}
         onclick={() => void api.cancelDictation()}
-        class="flex h-6 w-6 items-center justify-center rounded-full bg-white/12 text-neutral-300 hover:bg-white/25 hover:text-white transition-colors cursor-pointer"
+        class="flex h-6 w-6 items-center justify-center rounded-full transition-colors cursor-pointer {isDark
+          ? 'bg-white/12 text-neutral-300 hover:bg-white/25 hover:text-white'
+          : 'bg-neutral-200 text-neutral-700 hover:bg-neutral-300 hover:text-black'}"
       >
         <X size={11} />
       </button>
     {:else if snap.state === "ready_to_insert" || snap.state === "error"}
       <button
         type="button"
-        aria-label="Dismiss"
+        aria-label={tt("popupDismissAria")}
+        title={tt("popupDismissAria")}
         onclick={() => void api.dismissOverlay()}
-        class="flex h-6 w-6 items-center justify-center rounded-full bg-white/12 text-neutral-300 hover:bg-white/25 hover:text-white transition-colors cursor-pointer"
+        class="flex h-6 w-6 items-center justify-center rounded-full transition-colors cursor-pointer {isDark
+          ? 'bg-white/12 text-neutral-300 hover:bg-white/25 hover:text-white'
+          : 'bg-neutral-200 text-neutral-700 hover:bg-neutral-300 hover:text-black'}"
       >
         <X size={11} />
       </button>

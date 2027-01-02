@@ -75,19 +75,21 @@
 <section class="space-y-4">
   <header class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-lg font-semibold tracking-tight">Language Packs</h1>
+      <h1 class="text-lg font-semibold tracking-tight">{store.t("packsTitle")}</h1>
       <p class="text-xs text-fg-muted">
         Official TelegramMessenger/TinyASR v{store.engineStatus?.tinyasrVersion ?? 10} · SHA-256 verified · HTTPS or Offline Import
       </p>
     </div>
     <div class="flex items-center gap-2">
-      <Button size="sm" onclick={importOffline}><FolderUp size={13} /> Import Offline Pack</Button>
+      <Button size="sm" onclick={importOffline}><FolderUp size={13} /> {store.t("importOfflinePackBtn")}</Button>
       <Button
         size="sm"
+        aria-label={store.t("refreshCatalogBtn")}
+        title={store.t("refreshCatalogBtn")}
         disabled={refreshing || store.settings.strictOfflineMode || store.settings.privacyMode}
         onclick={refreshCatalog}
       >
-        <RefreshCw size={13} /> Refresh Catalog
+        <RefreshCw size={13} /> {store.t("refreshCatalogBtn")}
       </Button>
     </div>
   </header>
@@ -97,7 +99,7 @@
     <input
       type="text"
       bind:value={query}
-      placeholder="Search 75+ languages or script variants…"
+      placeholder={store.t("packsSearchPlaceholder")}
       class="w-full bg-transparent text-xs outline-none"
     />
   </div>
@@ -146,6 +148,8 @@
             <Button
               size="sm"
               variant="ghost"
+              aria-label={store.t("deleteAria")}
+              title={store.t("deleteAria")}
               onclick={async () => {
                 await api.removeLanguagePack(pack.id);
                 await store.refreshPacks();
@@ -160,7 +164,7 @@
               disabled={store.settings.strictOfflineMode || store.settings.privacyMode}
               onclick={() => void downloadPack(pack.id)}
             >
-              <Download size={12} /> Download
+              <Download size={12} /> {store.t("downloadBtn")}
             </Button>
           {/if}
         </div>

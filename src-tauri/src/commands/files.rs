@@ -2,7 +2,7 @@
 
 use crate::state::AppState;
 use audio_engine::decode_audio_file;
-use chrono::Utc;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use speech_engine::batch::{BatchProgress, export_srt, export_vtt};
 use speech_engine::{ModelRuntime, transcribe_pcm_file};
@@ -106,7 +106,7 @@ pub async fn transcribe_audio_file(
 
             let record = TranscriptRecord {
                 id: jid.clone(),
-                created_at: Utc::now().to_rfc3339(),
+                created_at: Timestamp::now().to_string(),
                 source: "file".into(),
                 language: batch.language,
                 raw_text: processed.raw_text.clone(),

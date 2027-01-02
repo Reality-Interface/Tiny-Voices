@@ -1,17 +1,32 @@
 <script lang="ts">
   import Button from "$lib/components/ui/Button.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
-  import { store } from "$lib/stores/app.svelte";
+  import { APP_VERSION, store } from "$lib/stores/app.svelte";
   import { api } from "$lib/api/client";
+  import { detectSystemLocale, UI_LANGUAGES } from "$lib/i18n";
   import { formatBytes } from "$lib/utils";
   import type { BenchmarkReport, PrivacyStorageInfo } from "$lib/api/types";
   import Activity from "@lucide/svelte/icons/activity";
+  import Copy from "@lucide/svelte/icons/copy";
+  import Eye from "@lucide/svelte/icons/eye";
+  import EyeOff from "@lucide/svelte/icons/eye-off";
+  import KeyRound from "@lucide/svelte/icons/key-round";
+  import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import Shield from "@lucide/svelte/icons/shield";
   import Trash2 from "@lucide/svelte/icons/trash-2";
 
   let privacyInfo = $state<PrivacyStorageInfo | null>(null);
   let benchResult = $state<BenchmarkReport | null>(null);
   let runningBench = $state(false);
+  let showApiToken = $state(false);
+
+  const systemLocaleLabel = $derived.by(() => {
+    const detected = detectSystemLocale();
+    const match = UI_LANGUAGES.find((l) => l.code === detected);
+    return store.t("systemLanguageOption", {
+      lang: match ? match.nativeLabel : "English",
+    });
+  });
 
   $effect(() => {
     void api.getPrivacyStorageInfo().then((v) => (privacyInfo = v));
@@ -49,17 +64,22 @@
 </script>
 
 <section class="space-y-5 text-xs">
-  <header>
-    <h1 class="text-lg font-semibold tracking-tight">Settings</h1>
-    <p class="text-xs text-fg-muted">Speech engine, text rules, performance, privacy dashboard, and accessibility</p>
+  <header class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h1 class="text-lg font-semibold tracking-tight">{store.t("settingsTitle")}</h1>
+      <p class="text-xs text-fg-muted">{store.t("settingsSubtitle")}</p>
+    </div>
+    <span class="rounded border border-border bg-surface px-2 py-0.5 font-mono text-[11px] text-fg-muted">
+      {store.t("appName")} v{APP_VERSION}
+    </span>
   </header>
 
   <!-- Dictation & Insertion -->
   <div class="rounded-xl border border-border bg-surface p-4 space-y-3">
-    <h2 class="text-xs font-semibold">Dictation & Text Processing</h2>
+    <h2 class="text-xs font-semibold">{store.t("dictationSection")}</h2>
     <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
       <label class="space-y-1">
-        <span class="text-fg-muted">Activation Mode</span>
+        <span class="text-fg-muted">{store.t("activationModeLabel")}</span>
         <select
           class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
           value={store.settings.activationMode}
@@ -72,7 +92,7 @@
       </label>
 
       <label class="space-y-1">
-        <span class="text-fg-muted">Recognition Quality</span>
+        <span class="text-fg-muted">{store.t("recognitionQualityLabel")}</span>
         <select
           class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
           value={store.settings.recognitionMode}
@@ -84,7 +104,7 @@
       </label>
 
       <label class="space-y-1">
-        <span class="text-fg-muted">Deterministic Text Mode</span>
+        <span class="text-fg-muted">{store.t("textModeLabel")}</span>
         <select
           class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
           value={store.settings.processingMode}
@@ -99,7 +119,7 @@
 
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2 pt-2">
       <label class="space-y-1">
-        <span class="text-fg-muted">Insertion Mode</span>
+        <span class="text-fg-muted">{store.t("insertionModeLabel")}</span>
         <select
           class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
           value={store.settings.insertionBehavior}
@@ -113,7 +133,7 @@
       </label>
 
       <label class="space-y-1">
-        <span class="text-fg-muted">Command Prefix</span>
+        <span class="text-fg-muted">{store.t("commandPrefixLabel")}</span>
         <input
           type="text"
           class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
@@ -125,19 +145,19 @@
 
     <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2 pt-2">
       <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-        <span>TinyPar paragraph breaks (&gt;300 chars)</span>
+        <span>{store.t("tinyparToggleLabel")}</span>
         <Switch checked={store.settings.useTinypar} onCheckedChange={(v) => void patch({ useTinypar: v })} />
       </label>
       <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-        <span>Strip isolated hesitation fillers</span>
+        <span>{store.t("fillersToggleLabel")}</span>
         <Switch checked={store.settings.removeFillers} onCheckedChange={(v) => void patch({ removeFillers: v })} />
       </label>
       <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-        <span>Developer mode (casing & symbols)</span>
+        <span>{store.t("devModeToggleLabel")}</span>
         <Switch checked={store.settings.developerMode} onCheckedChange={(v) => void patch({ developerMode: v })} />
       </label>
       <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-        <span>Preserve clipboard contents</span>
+        <span>{store.t("preserveClipboardLabel")}</span>
         <Switch checked={store.settings.preserveClipboard} onCheckedChange={(v) => void patch({ preserveClipboard: v })} />
       </label>
     </div>
@@ -146,15 +166,15 @@
   <!-- Performance Controls & Diagnostics -->
   <div class="rounded-xl border border-border bg-surface p-4 space-y-3">
     <div class="flex items-center justify-between">
-      <h2 class="text-xs font-semibold flex items-center gap-1.5"><Activity size={14} class="text-accent" /> Performance & Diagnostics</h2>
+      <h2 class="text-xs font-semibold flex items-center gap-1.5"><Activity size={14} class="text-accent" /> {store.t("perfSection")}</h2>
       <Button size="sm" disabled={runningBench} onclick={runBench}>
-        {runningBench ? "Benchmarking…" : "Run Local Benchmark"}
+        {runningBench ? store.t("benchmarkingBtn") : store.t("runBenchmarkBtn")}
       </Button>
     </div>
 
     <div class="grid grid-cols-1 gap-2.5 md:grid-cols-3">
       <label class="space-y-1">
-        <span class="text-fg-muted">CPU Threads (0 = Auto)</span>
+        <span class="text-fg-muted">{store.t("cpuThreadsLabel")}</span>
         <input
           type="number"
           min={0}
@@ -165,19 +185,19 @@
         />
       </label>
       <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-        <span>Low-memory mode</span>
+        <span>{store.t("lowMemoryLabel")}</span>
         <Switch checked={store.settings.lowMemoryMode} onCheckedChange={(v) => void patch({ lowMemoryMode: v })} />
       </label>
       <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-        <span>Battery saver mode</span>
+        <span>{store.t("batterySaverLabel")}</span>
         <Switch checked={store.settings.batterySaverMode} onCheckedChange={(v) => void patch({ batterySaverMode: v })} />
       </label>
       <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-        <span>Preload active model</span>
+        <span>{store.t("preloadModelLabel")}</span>
         <Switch checked={store.settings.preloadModels} onCheckedChange={(v) => void patch({ preloadModels: v })} />
       </label>
       <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-        <span>Start at login</span>
+        <span>{store.t("startAtLoginLabel")}</span>
         <Switch checked={store.settings.startAtLogin} onCheckedChange={(v) => void toggleAutostart(v)} />
       </label>
     </div>
@@ -193,21 +213,21 @@
   <!-- Privacy Dashboard -->
   <div class="rounded-xl border border-border bg-surface p-4 space-y-3">
     <div class="flex items-center justify-between">
-      <h2 class="text-xs font-semibold flex items-center gap-1.5"><Shield size={14} class="text-accent" /> Privacy Dashboard</h2>
-      <Button size="sm" variant="danger" onclick={wipeAll}><Trash2 size={12} /> Delete All User Data</Button>
+      <h2 class="text-xs font-semibold flex items-center gap-1.5"><Shield size={14} class="text-accent" /> {store.t("privacySection")}</h2>
+      <Button size="sm" variant="danger" onclick={wipeAll}><Trash2 size={12} /> {store.t("deleteAllDataBtn")}</Button>
     </div>
 
     <div class="grid grid-cols-1 gap-2.5 md:grid-cols-3">
       <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-        <span>Privacy Mode (zero retention)</span>
+        <span>{store.t("privacyModeLabel")}</span>
         <Switch checked={store.settings.privacyMode} onCheckedChange={(v) => void patch({ privacyMode: v })} />
       </label>
       <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-        <span>Strict Offline Mode</span>
+        <span>{store.t("strictOfflineLabel")}</span>
         <Switch checked={store.settings.strictOfflineMode} onCheckedChange={(v) => void patch({ strictOfflineMode: v })} />
       </label>
       <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-        <span>Opt-in Transcript History</span>
+        <span>{store.t("optInHistoryLabel")}</span>
         <Switch checked={store.settings.historyEnabled} onCheckedChange={(v) => void patch({ historyEnabled: v })} />
       </label>
     </div>
@@ -220,25 +240,113 @@
     {/if}
   </div>
 
-  <!-- Accessibility & Appearance -->
+  <!-- Local Loopback API -->
   <div class="rounded-xl border border-border bg-surface p-4 space-y-3">
-    <h2 class="text-xs font-semibold">Accessibility & Appearance</h2>
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-xs font-semibold flex items-center gap-1.5">
+        <KeyRound size={14} class="text-accent" />
+        {store.t("localApiSection")}
+      </h2>
+      <Switch
+        checked={store.settings.localApiEnabled}
+        label={store.t("localApiEnableLabel")}
+        onCheckedChange={(v) => void patch({ localApiEnabled: v })}
+      />
+    </div>
+    <p class="text-[11px] text-fg-muted">{store.t("localApiDesc")}</p>
     <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
       <label class="space-y-1">
-        <span class="text-fg-muted">Theme</span>
+        <span class="text-fg-muted">{store.t("localApiPortLabel")}</span>
+        <input
+          type="number"
+          min={1024}
+          max={65535}
+          class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5 font-mono"
+          value={store.settings.localApiPort}
+          onchange={(e) => {
+            const port = Math.min(65535, Math.max(1024, Number(e.currentTarget.value) || 48215));
+            void patch({ localApiPort: port });
+          }}
+        />
+      </label>
+      <div class="md:col-span-2 space-y-1">
+        <span class="text-fg-muted">{store.t("localApiTokenLabel")}</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <input
+            type={showApiToken ? "text" : "password"}
+            readonly
+            aria-label={store.t("localApiTokenLabel")}
+            value={store.settings.localApiToken || ""}
+            placeholder="Generated on enable"
+            class="min-w-0 flex-1 rounded-lg border border-border bg-bg px-2.5 py-1.5 font-mono text-[11px]"
+          />
+          <Button
+            size="sm"
+            aria-label={store.t("localApiShowAria")}
+            title={store.t("localApiShowAria")}
+            onclick={() => (showApiToken = !showApiToken)}
+          >
+            {#if showApiToken}<EyeOff size={12} />{:else}<Eye size={12} />{/if}
+          </Button>
+          <Button
+            size="sm"
+            disabled={!store.settings.localApiToken}
+            onclick={() => {
+              if (store.settings.localApiToken) {
+                void navigator.clipboard.writeText(store.settings.localApiToken);
+                store.notify(store.t("copiedBtn"));
+              }
+            }}
+          >
+            <Copy size={12} />
+            {store.t("localApiCopyBtn")}
+          </Button>
+          <Button size="sm" onclick={() => void store.rotateApiToken()}>
+            <RefreshCw size={12} />
+            {store.t("localApiRotateBtn")}
+          </Button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Accessibility & Appearance -->
+  <div class="rounded-xl border border-border bg-surface p-4 space-y-3">
+    <h2 class="text-xs font-semibold">{store.t("accessibilitySection")}</h2>
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <label class="space-y-1">
+        <span class="text-fg-muted">{store.t("themeSwitchLabel")}</span>
         <select
+          aria-label={store.t("themeSwitchLabel")}
           class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
           value={store.settings.theme}
           onchange={(e) => void patch({ theme: e.currentTarget.value as typeof store.settings.theme })}
         >
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-          <option value="high_contrast">High Contrast</option>
+          <option value="system">{store.t("themeSystem")}</option>
+          <option value="light">{store.t("themeLight")}</option>
+          <option value="dark">{store.t("themeDark")}</option>
+          <option value="high_contrast">{store.t("themeHighContrast")}</option>
         </select>
       </label>
       <label class="space-y-1">
-        <span class="text-fg-muted">Transcript Font Size ({store.settings.transcriptFontSize} px)</span>
+        <span class="text-fg-muted">{store.t("appLanguageSettingLabel")}</span>
+        <select
+          aria-label={store.t("appLanguageSettingLabel")}
+          class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5"
+          value={store.settings.uiLocale}
+          onchange={(e) => void patch({ uiLocale: e.currentTarget.value })}
+        >
+          <option value="en">English (Default)</option>
+          <option value="system">{systemLocaleLabel}</option>
+          {#each UI_LANGUAGES.filter((l) => l.code !== "en") as lang}
+            <option value={lang.code}>{lang.nativeLabel} — {lang.englishLabel}</option>
+          {/each}
+        </select>
+      </label>
+    </div>
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <label class="space-y-1">
+        <span class="text-fg-muted">{store.t("transcriptFontSizeLabel", { px: store.settings.transcriptFontSize })}</span>
         <input
           type="range"
           min={12}
@@ -250,17 +358,19 @@
       </label>
       <div class="flex flex-col gap-2">
         <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-          <span>Reduced Motion</span>
+          <span>{store.t("reducedMotionLabel")}</span>
           <Switch checked={store.settings.reducedMotion} onCheckedChange={(v) => void patch({ reducedMotion: v })} />
         </label>
         <label class="flex items-center justify-between rounded-lg border border-border bg-bg px-3 py-2">
-          <span>Start/Stop Audio Cues</span>
+          <span>{store.t("audioCuesLabel")}</span>
           <Switch checked={store.settings.audioCuesEnabled} onCheckedChange={(v) => void patch({ audioCuesEnabled: v })} />
         </label>
       </div>
     </div>
     <div class="pt-1">
-      <Button size="sm" onclick={() => void patch({ onboardingCompleted: false })}>Re-open Onboarding</Button>
+      <Button size="sm" onclick={() => void patch({ onboardingCompleted: false })}>
+        {store.t("reopenOnboardingBtn")}
+      </Button>
     </div>
   </div>
 </section>

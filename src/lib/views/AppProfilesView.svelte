@@ -45,12 +45,12 @@
 <section class="space-y-4">
   <header class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-lg font-semibold tracking-tight">App-Specific Profiles</h1>
+      <h1 class="text-lg font-semibold tracking-tight">{store.t("profilesTitle")}</h1>
       <p class="text-xs text-fg-muted">
         Customize formatting, developer mode, insertion behavior, or privacy exclusions by process name / bundle ID
       </p>
     </div>
-    <Button size="sm" onclick={detectCurrent}><Compass size={13} /> Inspect Active Window</Button>
+    <Button size="sm" onclick={detectCurrent}><Compass size={13} /> {store.t("inspectWindowBtn")}</Button>
   </header>
 
   <div class="rounded-xl border border-border bg-surface p-4 space-y-3 text-xs">
@@ -109,6 +109,8 @@
           <Button
             size="sm"
             variant="ghost"
+            aria-label={store.t("deleteAria")}
+            title={store.t("deleteAria")}
             onclick={async () => {
               await api.deleteProfile(prof.id);
               store.profiles = await api.listProfiles();

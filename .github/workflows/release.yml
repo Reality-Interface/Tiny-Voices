@@ -19,10 +19,10 @@ jobs:
       signed_inline: ${{ steps.signing-prep.outputs.signed_inline }}
       artifact_id: ${{ steps.upload-unsigned.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -129,14 +129,14 @@ jobs:
       - name: Upload Windows Artifacts for SignPath
         id: upload-unsigned
         if: vars.SIGNPATH_ENABLED == 'true' && steps.signing-prep.outputs.signed_inline != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: staging-windows-unsigned
           path: release-artifacts/*
 
       - name: Upload Final Windows Artifacts
         if: vars.SIGNPATH_ENABLED != 'true' || steps.signing-prep.outputs.signed_inline == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-windows-x64
           path: release-artifacts/*
@@ -163,7 +163,7 @@ jobs:
           cd signed-windows
           find . -maxdepth 2 -type f \( -name '*.exe' -o -name '*.msi' \) -exec sha256sum {} + > SHA256SUMS-windows.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-windows-x64
           path: signed-windows/*
@@ -182,10 +182,10 @@ jobs:
     outputs:
       signed: ${{ steps.mac-prep.outputs.signed }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -240,7 +240,7 @@ jobs:
           fi
           shasum -a 256 release-artifacts/*.dmg > release-artifacts/SHA256SUMS-${{ matrix.target }}.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: release-artifacts/*
@@ -255,12 +255,15 @@ jobs:
       (needs.sign-windows-signpath.result == 'success' || needs.sign-windows-signpath.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: "release-*"
           path: dist
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          name: "Tiny Voices ${{ github.ref_name }}"
+          body_path: RELEASE_NOTES.md
+          generate_release_notes: false
           files: dist/*

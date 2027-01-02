@@ -4,7 +4,7 @@
 use crate::shortcuts::bind_cancel_shortcut_active;
 use crate::state::{DictationInner, emit_snapshot, schedule_idle_reset};
 use audio_engine::{CaptureSession, CueKind, play_cue_async};
-use chrono::Utc;
+use jiff::Timestamp;
 use model_manager::ModelManager;
 use platform::{InsertionOutcome, PlatformBackend};
 use speech_engine::{LanguageDetector, LiveDictationSession, ModelRuntime};
@@ -143,7 +143,7 @@ pub(crate) fn run_dictation_worker(ctx: WorkerCtx) {
         if let Ok(mut fl) = ctx.force_language.lock()
             && let Some(new_lang) = fl.take()
         {
-            if let Err(err) = live.switch_language_and_replay(
+            if let Err(err) = live.switch_manual_language(
                 &new_lang,
                 &ctx.runtime,
                 &ctx.model_manager,
@@ -155,6 +155,7 @@ pub(crate) fn run_dictation_worker(ctx: WorkerCtx) {
             }
             update_snapshot(&ctx, |snap| {
                 snap.detected_language = Some(new_lang);
+                snap.language_confidence = Some(1.0);
             });
         }
 
@@ -353,7 +354,7 @@ pub(crate) fn run_dictation_worker(ctx: WorkerCtx) {
     if settings.history_enabled && !settings.privacy_mode {
         let rec = TranscriptRecord {
             id: Uuid::new_v4().to_string(),
-            created_at: Utc::now().to_rfc3339(),
+            created_at: Timestamp::now().to_string(),
             source: "dictation".into(),
             language: final_step.language.clone(),
             raw_text: processed.raw_text.clone(),

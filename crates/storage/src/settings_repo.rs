@@ -1,7 +1,7 @@
 //! Atomic settings persistence backed by SQLite JSON storage.
 
 use crate::Storage;
-use chrono::Utc;
+use jiff::Timestamp;
 use rusqlite::OptionalExtension;
 use tiny_voices_core::{AppSettings, CoreError, Result};
 
@@ -30,7 +30,7 @@ impl Storage {
     pub fn save_settings(&self, settings: &AppSettings) -> Result<()> {
         let json = serde_json::to_string(settings)
             .map_err(|e| CoreError::Storage(format!("failed serializing settings: {e}")))?;
-        let now = Utc::now().to_rfc3339();
+        let now = Timestamp::now().to_string();
         self.with_conn(|conn| {
             let tx = conn
                 .transaction()

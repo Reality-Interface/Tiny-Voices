@@ -27,16 +27,16 @@
     )
   );
 
-  const stateLabels: Record<string, string> = {
-    idle: "Idle · Mic released",
-    loading_model: "Loading local speech model…",
-    listening: "Listening for speech…",
-    speech_detected: "Transcribing speech…",
-    processing: "Finalizing utterance…",
-    ready_to_insert: "Ready for review",
-    completed: "Inserted cleanly",
-    error: "Attention required",
-  };
+  const stateLabels = $derived<Record<string, string>>({
+    idle: store.t("stateIdle"),
+    loading_model: store.t("stateLoading"),
+    listening: store.t("stateListening"),
+    speech_detected: store.t("stateSpeech"),
+    processing: store.t("stateProcessing"),
+    ready_to_insert: store.t("stateReadyInsert"),
+    completed: store.t("stateCompleted"),
+    error: store.t("stateError"),
+  });
 
   async function toggleRecording() {
     try {
@@ -91,26 +91,33 @@
 <section class="space-y-5">
   <header class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-lg font-semibold tracking-tight">Overview</h1>
+      <h1 class="text-lg font-semibold tracking-tight">{store.t("navOverview")}</h1>
       <p class="text-xs text-fg-muted">
-        Local CPU dictation · Zero uploads · {store.settings.strictOfflineMode ? "Strict offline" : "Ready"}
+        {store.t("overviewDesc", {
+          status: store.settings.strictOfflineMode ? store.t("statusStrictOffline") : store.t("statusReady"),
+        })}
       </p>
     </div>
 
     <div class="flex items-center gap-2">
       {#if isActive}
-        <Button variant="danger" onclick={() => void api.cancelDictation()}>
+        <Button
+          variant="danger"
+          aria-label={store.t("cancelDictationAria")}
+          title={store.t("cancelDictationAria")}
+          onclick={() => void api.cancelDictation()}
+        >
           <X size={14} />
-          Cancel
+          {store.t("cancelBtn")}
         </Button>
       {/if}
       <Button variant="primary" onclick={toggleRecording}>
         {#if isActive}
           <Square size={13} />
-          Stop Dictation
+          {store.t("stopDictationBtn")}
         {:else}
           <Mic size={14} />
-          Start Dictation
+          {store.t("startDictationBtn")}
         {/if}
       </Button>
     </div>
@@ -180,8 +187,9 @@
           {/if}
         {:else}
           <span class="text-xs text-fg-muted">
-            Press <kbd class="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px]">{store.settings.shortcutDictate}</kbd>
-            anywhere to dictate directly into your active app.
+            {store.t("dictationHintPrefix")}
+            <kbd class="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px]">{store.settings.shortcutDictate}</kbd>
+            {store.t("dictationHintSuffix")}
           </span>
         {/if}
       </div>
@@ -191,16 +199,16 @@
           {#if store.dictation.state === "ready_to_insert"}
             <Button variant="primary" size="sm" onclick={() => void api.confirmReviewInsert()}>
               <Check size={13} />
-              Insert into Target App
+              {store.t("insertIntoAppBtn")}
             </Button>
           {/if}
-          <Button size="sm" onclick={() => void copyTranscriptNow()}>
+          <Button size="sm" aria-label={store.t("copyAria")} title={store.t("copyAria")} onclick={() => void copyTranscriptNow()}>
             {#if copiedJustNow}<Check size={13} />{:else}<Copy size={13} />{/if}
-            {copiedJustNow ? "Copied" : "Copy"}
+            {copiedJustNow ? store.t("copiedBtn") : store.t("copyBtn")}
           </Button>
           <Button size="sm" onclick={() => void api.undoLastDictation()}>
             <Undo2 size={13} />
-            Undo Insertion
+            {store.t("undoInsertionBtn")}
           </Button>
         </div>
       {/if}
@@ -213,18 +221,20 @@
       <div class="flex items-center justify-between gap-2 text-xs font-medium">
         <span class="flex items-center gap-2">
           <Mic size={14} class="text-accent" />
-          Microphone
+          {store.t("microphoneLabel")}
         </span>
         <button
           type="button"
-          class="text-[11px] text-fg-muted hover:text-fg transition-colors"
+          aria-label={store.t("refreshAria")}
+          title={store.t("refreshAria")}
+          class="text-[11px] text-fg-muted hover:text-fg transition-colors cursor-pointer"
           onclick={() => void store.refreshEnvironment()}
         >
-          {store.environmentLoading ? "Scanning…" : "Refresh"}
+          {store.environmentLoading ? store.t("scanningLabel") : store.t("refreshBtn")}
         </button>
       </div>
       <select
-        aria-label="Microphone device"
+        aria-label={store.t("microphoneLabel")}
         class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs"
         value={store.settings.selectedMicId ?? ""}
         onchange={(e) =>
@@ -233,7 +243,7 @@
             selectedMicId: e.currentTarget.value || null,
           })}
       >
-        <option value="">System Default</option>
+        <option value="">{store.t("systemDefaultShort")}</option>
         {#each store.microphones as mic}
           <option value={mic.id}>{mic.name}</option>
         {/each}
@@ -243,19 +253,18 @@
     <div class="rounded-xl border border-border bg-surface p-3.5 space-y-2">
       <div class="flex items-center gap-2 text-xs font-medium">
         <Globe size={14} class="text-accent" />
-        Recognition Language
+        {store.t("recognitionLangLabel")}
       </div>
       <select
-        aria-label="Active language"
+        aria-label={store.t("recognitionLangLabel")}
         class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs"
         value={store.settings.manualLanguage ?? ""}
         onchange={(e) => {
           const val = e.currentTarget.value || null;
-          void store.saveSettings({ ...store.settings, manualLanguage: val });
-          if (isActive && val) void api.switchLiveLanguage(val);
+          void api.switchLiveLanguage(val ?? "auto");
         }}
       >
-        <option value="">Auto-detect (TinyLID)</option>
+        <option value="">{store.t("autoDetectLabel")}</option>
         {#each store.packs.filter((p) => p.installed && !p.isHelper).flatMap((p) => p.languages) as code}
           <option value={code}>{code}</option>
         {/each}
@@ -265,15 +274,15 @@
     <div class="rounded-xl border border-border bg-surface p-3.5 space-y-2">
       <div class="flex items-center gap-2 text-xs font-medium">
         <Keyboard size={14} class="text-accent" />
-        Global Shortcut
+        {store.t("globalShortcutLabel")}
       </div>
       <div class="flex gap-1.5">
         <input
           type="text"
-          aria-label="Global dictation shortcut"
+          aria-label={store.t("globalShortcutLabel")}
           bind:value={shortcutInput}
           onkeydown={handleShortcutKey}
-          placeholder={recordingShortcut ? "Press keys…" : "CmdOrCtrl+Shift+Space"}
+          placeholder={recordingShortcut ? store.t("pressKeysPlaceholder") : "CmdOrCtrl+Shift+Space"}
           class="min-w-0 flex-1 rounded-lg border bg-bg px-2.5 py-1.5 font-mono text-xs {recordingShortcut
             ? 'border-fg ring-1 ring-fg'
             : 'border-border'}"
@@ -283,9 +292,9 @@
           variant={recordingShortcut ? "primary" : "secondary"}
           onclick={() => (recordingShortcut = !recordingShortcut)}
         >
-          {recordingShortcut ? "Keys…" : "Record"}
+          {recordingShortcut ? store.t("keysRecordingBtn") : store.t("recordBtn")}
         </Button>
-        <Button size="sm" onclick={applyShortcut}>Apply</Button>
+        <Button size="sm" onclick={applyShortcut}>{store.t("applyBtn")}</Button>
       </div>
       {#if shortcutError}
         <p class="text-[11px] font-medium text-fg">{shortcutError}</p>
@@ -298,7 +307,7 @@
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-2 text-xs font-medium">
         <Cpu size={14} class="text-accent" />
-        Local Engine Status
+        {store.t("localEngineStatusHeading")}
       </div>
       <span class="text-[11px] text-fg-muted">
         TinyASR v{store.engineStatus?.tinyasrVersion ?? 10} · Recommended {store.engineStatus?.recommendedThreads ?? 4} threads
@@ -351,6 +360,8 @@
               <Button
                 size="sm"
                 variant="ghost"
+                aria-label={store.t("copyAria")}
+                title={store.t("copyAria")}
                 onclick={() => navigator.clipboard.writeText(item.processedText)}
               >
                 <Copy size={12} />

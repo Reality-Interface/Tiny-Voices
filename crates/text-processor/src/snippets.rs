@@ -3,7 +3,7 @@
 //! Snippets expand strictly into text using explicit safe date/time and user-defined
 //! template variables. Arbitrary shell command execution is never permitted.
 
-use chrono::Local;
+use jiff::ZonedDateTime;
 use std::collections::HashMap;
 use tiny_voices_core::VoiceSnippet;
 
@@ -66,12 +66,12 @@ pub fn expand_snippets(
 /// Substitutes built-in temporal placeholders and user-configured template variables.
 #[must_use]
 pub fn resolve_placeholders(template: &str, vars: &HashMap<String, String>) -> String {
-    let now = Local::now();
+    let now = ZonedDateTime::now();
     let mut out = template
-        .replace("{{date}}", &now.format("%Y-%m-%d").to_string())
-        .replace("{{time}}", &now.format("%H:%M").to_string())
-        .replace("{{datetime}}", &now.format("%Y-%m-%d %H:%M").to_string())
-        .replace("{{weekday}}", &now.format("%A").to_string());
+        .replace("{{date}}", &now.strftime("%Y-%m-%d").to_string())
+        .replace("{{time}}", &now.strftime("%H:%M").to_string())
+        .replace("{{datetime}}", &now.strftime("%Y-%m-%d %H:%M").to_string())
+        .replace("{{weekday}}", &now.strftime("%A").to_string());
 
     for (key, val) in vars {
         out = out.replace(&format!("{{{{{key}}}}}"), val);

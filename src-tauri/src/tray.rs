@@ -26,7 +26,7 @@ pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
 
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .menu(&menu)
-        .tooltip("Tiny Voices — Idle (Offline)")
+        .tooltip("Tiny Voices v0.1.0 — Idle (Offline)")
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| {
             let state = app.state::<AppState>();
@@ -82,14 +82,14 @@ pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
 /// Updates the tray tooltip to reflect genuine dictation lifecycle state.
 pub fn update_tray_tooltip(app: &AppHandle, state: DictationState) {
     let label = match state {
-        DictationState::Idle => "Tiny Voices — Idle (Offline)",
-        DictationState::LoadingModel => "Tiny Voices — Loading Speech Model…",
-        DictationState::Listening => "Tiny Voices — Listening…",
-        DictationState::SpeechDetected => "Tiny Voices — Transcribing Speech…",
-        DictationState::Processing => "Tiny Voices — Finalizing…",
-        DictationState::ReadyToInsert => "Tiny Voices — Ready for Review",
-        DictationState::Completed => "Tiny Voices — Inserted",
-        DictationState::Error => "Tiny Voices — Attention Required",
+        DictationState::Idle => "Tiny Voices v0.1.0 — Idle (Offline)",
+        DictationState::LoadingModel => "Tiny Voices v0.1.0 — Loading Speech Model…",
+        DictationState::Listening => "Tiny Voices v0.1.0 — Listening…",
+        DictationState::SpeechDetected => "Tiny Voices v0.1.0 — Transcribing Speech…",
+        DictationState::Processing => "Tiny Voices v0.1.0 — Finalizing…",
+        DictationState::ReadyToInsert => "Tiny Voices v0.1.0 — Ready for Review",
+        DictationState::Completed => "Tiny Voices v0.1.0 — Inserted",
+        DictationState::Error => "Tiny Voices v0.1.0 — Attention Required",
     };
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         let _ = tray.set_tooltip(Some(label));

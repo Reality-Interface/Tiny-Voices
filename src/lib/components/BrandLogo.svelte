@@ -2,36 +2,35 @@
   interface Props {
     size?: number;
     class?: string;
+    ariaLabel?: string;
   }
 
-  let { size = 24, class: className = "" }: Props = $props();
+  let { size = 24, class: className = "", ariaLabel = "Tiny Voices emblem" }: Props = $props();
 </script>
 
-<!-- Uses the exact optical flow contour emblem geometry from logo/reality-interface-optical-flow-white.svg -->
+<!-- Matches logo/transcription-pulse-rounded.svg using `currentColor` for Light, Dark, and High Contrast themes -->
 <svg
   xmlns="http://www.w3.org/2000/svg"
   width={size}
   height={size}
   viewBox="0 0 512 512"
   role="img"
-  aria-label="Tiny Voices emblem"
+  aria-label={ariaLabel}
   class={className}
 >
-  <defs>
-    <clipPath id="tv-disc"><circle cx="256" cy="256" r="224" /></clipPath>
-    <clipPath id="tv-a"><path d="M303 -20 C390 145 114 367 201 532 L-30 532 V-20Z" /></clipPath>
-    <clipPath id="tv-b"><path d="M311 -20 C398 145 122 367 209 532 L542 532 V-20Z" /></clipPath>
-  </defs>
-  <g clip-path="url(#tv-disc)">
-    <g clip-path="url(#tv-a)">
-      {#each [22,54,86,118,150,182,214,246,278,310,342,374,406,438,470,502,534,566] as r}
-        <circle cx="324" cy="155" {r} fill="none" stroke="currentColor" stroke-width="18" />
-      {/each}
+  <g transform="translate(0 25)">
+    <path
+      d="M305.0000 171.0000 L305.0000 171.0000 A32.0000 32.0000 0 0 1 337.0000 139.0000 L419.0000 139.0000 A32.0000 32.0000 0 0 1 451.0000 171.0000 L451.0000 256.7157 A20.0000 20.0000 0 0 1 445.1421 270.8579 L398.6863 317.3137 A16.0000 16.0000 0 0 1 387.3726 322.0000 L357.4623 322.0000 A11.0000 11.0000 0 0 1 348.5325 304.5768 L364.4675 282.4232 A11.0000 11.0000 0 0 0 355.5377 265.0000 L328.0000 265.0000 A23.0000 23.0000 0 0 1 305.0000 242.0000 Z"
+      fill="currentColor"
+    />
+    <g transform="translate(512 0) scale(-1 1)">
+      <path
+        d="M305.0000 171.0000 L305.0000 171.0000 A32.0000 32.0000 0 0 1 337.0000 139.0000 L419.0000 139.0000 A32.0000 32.0000 0 0 1 451.0000 171.0000 L451.0000 256.7157 A20.0000 20.0000 0 0 1 445.1421 270.8579 L398.6863 317.3137 A16.0000 16.0000 0 0 1 387.3726 322.0000 L357.4623 322.0000 A11.0000 11.0000 0 0 1 348.5325 304.5768 L364.4675 282.4232 A11.0000 11.0000 0 0 0 355.5377 265.0000 L328.0000 265.0000 A23.0000 23.0000 0 0 1 305.0000 242.0000 Z"
+        fill="currentColor"
+      />
     </g>
-    <g clip-path="url(#tv-b)">
-      {#each [22,54,86,118,150,182,214,246,278,310,342,374,406,438,470,502,534,566] as r}
-        <circle cx="188" cy="357" {r} fill="none" stroke="currentColor" stroke-width="18" />
-      {/each}
-    </g>
+    <rect x="225" y="209" width="16" height="16" rx="8" fill="currentColor" />
+    <rect x="246" y="195" width="20" height="24" rx="10" fill="currentColor" />
+    <rect x="271" y="209" width="16" height="16" rx="8" fill="currentColor" />
   </g>
 </svg>

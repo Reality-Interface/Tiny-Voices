@@ -17,13 +17,14 @@
 }
 
 /* Pure white-to-black grayscale palette: zero chromatic hues across Light, Dark, and High Contrast. */
-:root {
-  --tv-bg: #fafafa;
+:root,
+:root[data-theme="light"] {
+  --tv-bg: #f4f4f4;
   --tv-surface: #ffffff;
-  --tv-surface-2: #f2f2f2;
+  --tv-surface-2: #eaeaea;
   --tv-fg: #0a0a0a;
   --tv-fg-muted: #525252;
-  --tv-border: #e4e4e4;
+  --tv-border: #dcdcdc;
   --tv-accent: #111111;
   --tv-accent-fg: #ffffff;
   --tv-danger: #111111;

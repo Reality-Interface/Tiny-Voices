@@ -88,6 +88,7 @@ export const api = {
   // System & Settings
   getSettings: () => invoke<AppSettings>("get_settings"),
   updateSettings: (settings: AppSettings) => invoke<AppSettings>("update_settings", { settings }),
+  rotateLocalApiToken: () => invoke<AppSettings>("rotate_local_api_token"),
   listMicrophones: () => invoke<AudioDeviceInfo[]>("list_microphones"),
   getPermissionStatus: () => invoke<PermissionStatus>("get_permission_status"),
   getForegroundApp: () => invoke<ForegroundContext>("get_foreground_app"),

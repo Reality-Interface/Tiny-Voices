@@ -21,6 +21,7 @@ Tiny Voices is distributed under the **Tiny Voices Software License** ([LICENSE]
 - `hound` — Apache-2.0 (WAV fixture generation/export)
 - `arboard` — MIT OR Apache-2.0 (clipboard preservation & restore fallback)
 - `windows` — MIT OR Apache-2.0 (Win32 `SendInput`, foreground HWND, UI Automation)
+- `jiff` — Unlicense OR MIT (timestamps and timezone-aware snippet placeholders)
 - `serde` / `serde_json` / `thiserror` / `sha2` / `hex` / `flate2` / `ureq` / `rustls` / `unicode-normalization` — MIT OR Apache-2.0 (and ISC for `ring`/`rustls` primitives)
 
 > **Patent & Codec Note:** Symphonia's `aac` / `isomp4` decoders are pure-Rust MPL-2.0 implementations. Distributors targeting jurisdictions with third-party codec patent considerations may disable the `aac` feature flag in `crates/audio-engine/Cargo.toml` if desired.
@@ -29,7 +30,7 @@ Tiny Voices is distributed under the **Tiny Voices Software License** ([LICENSE]
 
 - `svelte` / `@sveltejs/vite-plugin-svelte` — MIT
 - `bits-ui` — MIT
-- `lucide-svelte` — ISC
+- `@lucide/svelte` — ISC
 - `tailwindcss` / `@tailwindcss/vite` — MIT
 - `clsx` / `tailwind-merge` / `tailwind-variants` — MIT
 - `@tauri-apps/api` & Tauri JS plugins — Apache-2.0 OR MIT

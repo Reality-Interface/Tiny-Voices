@@ -31,7 +31,7 @@
 
 <section class="space-y-4">
   <header>
-    <h1 class="text-lg font-semibold tracking-tight">Voice Snippets & Commands</h1>
+    <h1 class="text-lg font-semibold tracking-tight">{store.t("snippetsTitle")}</h1>
     <p class="text-xs text-fg-muted">
       Safe text expansions with placeholders (<code>{"{{date}}"}</code>, <code>{"{{time}}"}</code>, <code>{"{{weekday}}"}</code>).
       Prefix triggers with <code>{store.settings.commandPrefix}</code> to prevent accidental expansion.
@@ -88,6 +88,8 @@
             <Button
               size="sm"
               variant="ghost"
+              aria-label={store.t("deleteAria")}
+              title={store.t("deleteAria")}
               onclick={async () => {
                 await api.deleteSnippet(s.id);
                 store.snippets = await api.listSnippets();

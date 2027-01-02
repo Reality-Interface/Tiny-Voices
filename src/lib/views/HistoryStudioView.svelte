@@ -46,11 +46,11 @@
 <section class="flex h-full flex-col gap-4">
   <header class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-lg font-semibold tracking-tight">History & Local Studio</h1>
+      <h1 class="text-lg font-semibold tracking-tight">{store.t("historyTitle")}</h1>
       <p class="text-xs text-fg-muted">
         {store.settings.historyEnabled && !store.settings.privacyMode
-          ? "Opt-in local history · Word timestamps & original/processed comparison"
-          : "Transcript history is currently disabled (opt-in inside Settings → Privacy)"}
+          ? store.t("historySubtitleOn")
+          : store.t("historySubtitleOff")}
       </p>
     </div>
 
@@ -61,7 +61,7 @@
           type="text"
           bind:value={searchQuery}
           oninput={() => void runSearch()}
-          placeholder="Search transcripts…"
+          placeholder={store.t("searchTranscriptsPlaceholder")}
           class="w-44 bg-transparent text-xs outline-none"
         />
       </div>
@@ -72,7 +72,7 @@
     <!-- Left transcript list -->
     <div class="lg:col-span-4 rounded-xl border border-border bg-surface overflow-y-auto divide-y divide-border">
       {#if store.history.length === 0}
-        <p class="p-4 text-xs text-fg-muted">No stored transcripts.</p>
+        <p class="p-4 text-xs text-fg-muted">{store.t("noStoredTranscripts")}</p>
       {:else}
         {#each store.history as item}
           <button
@@ -106,9 +106,9 @@
             <Button size="sm" onclick={() => (showRawCompare = !showRawCompare)}>
               {showRawCompare ? "Hide Raw Compare" : "Compare Raw"}
             </Button>
-            <Button size="sm" onclick={() => void navigator.clipboard.writeText(draftText).then(() => store.notify("Copied"))}>
+            <Button size="sm" onclick={() => void navigator.clipboard.writeText(draftText).then(() => store.notify(store.t("copiedBtn")))}>
               <Copy size={13} />
-              Copy
+              {store.t("copyBtn")}
             </Button>
             <Button size="sm" variant="primary" onclick={() => void saveEdit(selected)}>
               <Save size={13} />
@@ -117,6 +117,8 @@
             <Button
               size="sm"
               variant="danger"
+              aria-label={store.t("deleteAria")}
+              title={store.t("deleteAria")}
               onclick={async () => {
                 await api.deleteHistoryItem(selected.id);
                 await store.refreshHistory(searchQuery);

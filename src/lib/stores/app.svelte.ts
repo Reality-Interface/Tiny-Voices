@@ -1,4 +1,10 @@
 import { api } from "../api/client";
+import {
+  isRtlLocale,
+  resolveEffectiveLocale,
+  translate,
+  type MessageKey,
+} from "../i18n";
 import type {
   AppProfile,
   AppSettings,
@@ -60,18 +66,32 @@ export const DEFAULT_SETTINGS: AppSettings = {
   reducedMotion: false,
   theme: "system",
   transcriptFontSize: 15,
+  uiLocale: "en",
+  localApiEnabled: false,
+  localApiPort: 48215,
+  localApiToken: "",
 };
 
-/** Applies selected theme and accessibility attributes onto `document.documentElement`. */
+export const APP_VERSION = "0.1.0";
+
+/** Resolves `"system"` theme into concrete `"light"` or `"dark"`. */
+export function resolveEffectiveTheme(theme: AppSettings["theme"]): "light" | "dark" | "high_contrast" {
+  if (theme === "system") {
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  return theme;
+}
+
+/** Applies selected theme, UI language, RTL direction, and accessibility attributes onto `document.documentElement`. */
 export function applyAppearance(settings: AppSettings): void {
   const root = document.documentElement;
-  let theme = settings.theme;
-  if (theme === "system") {
-    theme = window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
+  const theme = resolveEffectiveTheme(settings.theme);
   root.setAttribute("data-theme", theme);
   root.setAttribute("data-reduced-motion", settings.reducedMotion ? "true" : "false");
   root.style.setProperty("--tv-transcript-size", `${settings.transcriptFontSize}px`);
+  const effectiveLocale = resolveEffectiveLocale(settings.uiLocale);
+  root.setAttribute("lang", effectiveLocale);
+  root.setAttribute("dir", isRtlLocale(effectiveLocale) ? "rtl" : "ltr");
 }
 
 /** Reactive application state backed by Svelte 5 runes. */
@@ -116,6 +136,26 @@ class AppStore {
         this.toast = null;
       }
     }, 4200);
+  }
+
+  t(key: MessageKey, vars?: Record<string, string | number>): string {
+    return translate(this.settings.uiLocale, key, vars);
+  }
+
+  async cycleTheme(): Promise<void> {
+    const current = resolveEffectiveTheme(this.settings.theme);
+    const next = current === "light" ? "dark" : "light";
+    await this.saveSettings({ ...this.settings, theme: next });
+  }
+
+  async rotateApiToken(): Promise<void> {
+    try {
+      const updated = await api.rotateLocalApiToken();
+      this.settings = updated;
+      applyAppearance(updated);
+    } catch (err) {
+      this.notify(String(err), "error");
+    }
   }
 
   private withTimeout<T>(promise: Promise<T>, label: string, ms = 6000): Promise<T> {
@@ -212,6 +252,15 @@ class AppStore {
       this.settings = s;
       applyAppearance(s);
     });
+
+    if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      mq.addEventListener?.("change", () => {
+        if (this.settings.theme === "system") {
+          applyAppearance(this.settings);
+        }
+      });
+    }
   }
 
   async saveSettings(next: AppSettings): Promise<boolean> {

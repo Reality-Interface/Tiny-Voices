@@ -133,6 +133,20 @@ impl LiveDictationSession {
         Ok(self.current_snapshot(newly_committed, eou, None))
     }
 
+    /// Manually switches recognition language mid-session, locking out TinyLID auto-reverts
+    /// and replaying buffered session audio into a fresh `Session`.
+    pub fn switch_manual_language(
+        &mut self,
+        new_lang: &str,
+        runtime: &ModelRuntime,
+        manager: &ModelManager,
+        threads: usize,
+        use_tinypar: bool,
+    ) -> Result<()> {
+        self.detector.set_manual_language(new_lang);
+        self.switch_language_and_replay(new_lang, runtime, manager, threads, use_tinypar)
+    }
+
     /// Switches recognition language mid-session and replays buffered audio into a fresh `Session`.
     pub fn switch_language_and_replay(
         &mut self,

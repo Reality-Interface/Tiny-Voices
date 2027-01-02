@@ -6,6 +6,7 @@
 pub mod catalog;
 pub mod downloader;
 
+pub use catalog::primary_favorite_code;
 use catalog::{
     CatalogEntry, ResolvedCatalog, bundled_default_entries, language_display_name, normalize_code,
     pinned_asset_info, resolve_entries,
@@ -307,7 +308,7 @@ impl ModelManager {
             sha256_gz: pack.expected_sha256.clone(),
             sha256_unpacked: unpacked_sha,
             languages: pack.languages.clone(),
-            installed_at: chrono::Utc::now().to_rfc3339(),
+            installed_at: jiff::Timestamp::now().to_string(),
         };
         self.write_meta(&pack.unpacked_file_name, &meta)?;
 
@@ -363,7 +364,7 @@ impl ModelManager {
             sha256_gz: matching.expected_sha256.clone(),
             sha256_unpacked: unpacked_sha,
             languages: matching.languages.clone(),
-            installed_at: chrono::Utc::now().to_rfc3339(),
+            installed_at: jiff::Timestamp::now().to_string(),
         };
         self.write_meta(&matching.unpacked_file_name, &meta)?;
 

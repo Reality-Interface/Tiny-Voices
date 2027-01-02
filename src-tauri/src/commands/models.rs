@@ -56,7 +56,9 @@ pub async fn download_language_pack(
     if let Ok(mut map) = state.download_cancels.lock() {
         map.remove(&pack_id);
     }
-    res.map_err(|e| e.to_string())
+    let pack = res.map_err(|e| e.to_string())?;
+    register_installed_pack_favorites(&app, &state, &pack);
+    Ok(pack)
 }
 
 #[tauri::command]
@@ -70,13 +72,44 @@ pub fn cancel_model_download(state: State<'_, AppState>, pack_id: String) {
 
 #[tauri::command]
 pub fn import_offline_model_pack(
+    app: AppHandle,
     state: State<'_, AppState>,
     path: String,
 ) -> Result<LanguagePackInfo, String> {
-    state
+    let pack = state
         .model_manager
         .import_offline_pack(&PathBuf::from(path))
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    register_installed_pack_favorites(&app, &state, &pack);
+    Ok(pack)
+}
+
+fn register_installed_pack_favorites(
+    app: &AppHandle,
+    state: &State<'_, AppState>,
+    pack: &LanguagePackInfo,
+) {
+    if pack.is_helper || pack.languages.is_empty() {
+        return;
+    }
+    let Ok(mut settings) = state.storage.load_settings() else {
+        return;
+    };
+    let mut changed = false;
+    for code in &pack.languages {
+        let fav = model_manager::primary_favorite_code(code);
+        if !settings
+            .favorite_languages
+            .iter()
+            .any(|f| f.eq_ignore_ascii_case(&fav))
+        {
+            settings.favorite_languages.push(fav);
+            changed = true;
+        }
+    }
+    if changed && state.storage.save_settings(&settings).is_ok() {
+        let _ = app.emit("tiny-voices://settings-updated", &settings);
+    }
 }
 
 #[tauri::command]

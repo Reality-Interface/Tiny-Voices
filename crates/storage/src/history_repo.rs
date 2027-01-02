@@ -1,7 +1,7 @@
 //! Opt-in transcript history repository with search, studio editing, and retention cleanup.
 
 use crate::Storage;
-use chrono::{Duration, Utc};
+use jiff::{SignedDuration, Timestamp};
 use rusqlite::params;
 use tiny_voices_core::{CoreError, Result, TranscriptRecord, TranscriptWord};
 
@@ -121,7 +121,9 @@ impl Storage {
         if retention_days == 0 {
             return Ok(0);
         }
-        let cutoff = (Utc::now() - Duration::days(retention_days as i64)).to_rfc3339();
+        let cutoff = (Timestamp::now()
+            - SignedDuration::from_hours(i64::from(retention_days) * 24))
+        .to_string();
         self.with_conn(|conn| {
             let deleted = conn
                 .execute(
@@ -143,7 +145,7 @@ mod tests {
         let store = Storage::open_in_memory().unwrap();
         let rec = TranscriptRecord {
             id: "rec-1".into(),
-            created_at: Utc::now().to_rfc3339(),
+            created_at: Timestamp::now().to_string(),
             source: "dictation".into(),
             language: "en".into(),
             raw_text: "hello world".into(),

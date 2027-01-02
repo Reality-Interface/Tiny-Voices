@@ -22,11 +22,10 @@ use tiny_voices_core::{
 };
 
 fn unique_temp_dir(prefix: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "{prefix}_{}_{}",
-        std::process::id(),
-        chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0)
-    ));
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let dir = std::env::temp_dir().join(format!("{prefix}_{}_{}", std::process::id(), nanos));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -236,5 +235,131 @@ fn platform_permissions_and_audio_discovery_succeed_quickly() {
     let packs = mgr.list_packs();
     println!("PACKS: {}", packs.len());
     assert!(!packs.is_empty());
+    let _ = std::fs::remove_dir_all(&temp);
+}
+
+#[test]
+fn all_catalog_languages_and_script_variants_resolve_cleanly() {
+    let temp = unique_temp_dir("tv_all_langs");
+    let mgr = ModelManager::new(&temp).unwrap();
+    let entries = mgr.load_catalog_entries();
+    let resolved =
+        model_manager::catalog::resolve_entries(&entries, ModelManager::engine_version());
+
+    let expected_codes = [
+        "en",
+        "ru",
+        "uk",
+        "es",
+        "it",
+        "pt",
+        "fr",
+        "de",
+        "pl",
+        "cs",
+        "sk",
+        "nl",
+        "sv",
+        "no-Bokmål",
+        "no-Nynorsk",
+        "da",
+        "is",
+        "af",
+        "ro",
+        "sq",
+        "hu",
+        "fi",
+        "et",
+        "el",
+        "bg",
+        "sr",
+        "sr-Latn",
+        "hr",
+        "bs",
+        "sl",
+        "mk",
+        "be",
+        "lt",
+        "lv",
+        "hi",
+        "hi-Deva",
+        "mr",
+        "mr-Deva",
+        "ur",
+        "bn",
+        "gu",
+        "pa",
+        "si",
+        "or",
+        "as",
+        "ta",
+        "te",
+        "kn",
+        "ml",
+        "zh-Hans",
+        "zh-Hant",
+        "ja",
+        "ja-Hira",
+        "ja-Kana",
+        "yue",
+        "ko",
+        "ar",
+        "ar-EG",
+        "fa",
+        "am",
+        "ku-Kurmanji",
+        "ku-Sorani",
+        "he",
+        "id",
+        "ms",
+        "vi",
+        "th",
+        "lo",
+        "my",
+        "km",
+        "tr",
+        "az",
+        "uz-Latn",
+        "uz-Cyrl",
+        "kk",
+        "ky",
+        "tg",
+        "tk",
+        "mn",
+        "tt",
+        "ba",
+        "ka",
+        "hy",
+    ];
+    for code in expected_codes {
+        let found = resolved.get(code);
+        assert!(found.is_some(), "catalog entry missing for {code}");
+        let label = model_manager::catalog::language_display_name(code);
+        assert_ne!(label, code, "display label missing for {code}");
+    }
+
+    // Distinct script variants must not share identical UI labels.
+    assert_ne!(
+        model_manager::catalog::language_display_name("zh-Hans"),
+        model_manager::catalog::language_display_name("zh-Hant")
+    );
+    assert_ne!(
+        model_manager::catalog::language_display_name("sr"),
+        model_manager::catalog::language_display_name("sr-Latn")
+    );
+
+    // Manual language override must lock out TinyLID checkpoints and finalize rewrites.
+    let mut detector = speech_engine::LanguageDetector::new(
+        None,
+        &["en".into(), "de".into()],
+        &["en".into(), "de".into()],
+        None,
+    );
+    detector.set_manual_language("de");
+    assert_eq!(detector.active_language(), "de");
+    let fin = detector.finalize(None, &[]);
+    assert_eq!(fin.language, "de");
+    assert!(!fin.changed_from_active);
+
     let _ = std::fs::remove_dir_all(&temp);
 }

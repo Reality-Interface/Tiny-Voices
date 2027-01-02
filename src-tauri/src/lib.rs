@@ -1,6 +1,7 @@
 //! Tiny Voices Tauri v2 application entry setup.
 
 pub mod commands;
+pub mod local_api;
 pub mod overlay;
 pub mod shortcuts;
 pub mod state;
@@ -67,6 +68,14 @@ pub fn run() {
 
             if let Err(err) = register_primary_shortcut(app.handle(), &settings.shortcut_dictate) {
                 tracing::warn!("initial global shortcut conflict: {err}");
+            }
+
+            if settings.local_api_enabled {
+                crate::local_api::sync_local_api_server(
+                    app.handle(),
+                    true,
+                    settings.local_api_port,
+                );
             }
 
             if settings.preload_models && !settings.low_memory_mode {
@@ -165,6 +174,7 @@ pub fn run() {
             commands::files::save_exported_transcript,
             commands::system::get_settings,
             commands::system::update_settings,
+            commands::system::rotate_local_api_token,
             commands::system::list_microphones,
             commands::system::get_permission_status,
             commands::system::get_foreground_app,

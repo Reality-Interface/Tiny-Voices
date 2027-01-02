@@ -159,6 +159,22 @@ pub struct AppSettings {
     pub reduced_motion: bool,
     pub theme: ThemeMode,
     pub transcript_font_size: u8,
+    #[serde(default = "default_ui_locale")]
+    pub ui_locale: String,
+    #[serde(default)]
+    pub local_api_enabled: bool,
+    #[serde(default = "default_local_api_port")]
+    pub local_api_port: u16,
+    #[serde(default)]
+    pub local_api_token: String,
+}
+
+fn default_ui_locale() -> String {
+    "en".to_string()
+}
+
+const fn default_local_api_port() -> u16 {
+    48215
 }
 
 impl Default for AppSettings {
@@ -200,6 +216,10 @@ impl Default for AppSettings {
             reduced_motion: false,
             theme: ThemeMode::System,
             transcript_font_size: 15,
+            ui_locale: default_ui_locale(),
+            local_api_enabled: false,
+            local_api_port: default_local_api_port(),
+            local_api_token: String::new(),
         }
     }
 }

@@ -95,6 +95,19 @@ impl LanguageDetector {
         self.last_confidence
     }
 
+    /// Locks the active language explicitly (e.g., manual popup/dropdown switch during a session).
+    pub fn set_manual_language(&mut self, lang: &str) {
+        let trimmed = lang.trim();
+        if trimmed.is_empty() {
+            return;
+        }
+        self.active_language = trimmed.to_string();
+        self.fallback = trimmed.to_string();
+        self.last_confidence = 1.0;
+        self.next_checkpoint_idx = CHECKPOINT_SECONDS.len();
+        self.locked_manual = true;
+    }
+
     /// Evaluates progressive checkpoints during live recording when enough speech has accumulated.
     pub fn maybe_check_live(
         &mut self,
@@ -190,7 +203,9 @@ pub fn min_probability_for_speech(speech_secs: f32) -> f32 {
     }
 }
 
-fn same_base_or_exact(a: &str, b: &str) -> bool {
+/// Matches two language codes ignoring case, separators, or script variant differences.
+#[must_use]
+pub fn same_base_or_exact(a: &str, b: &str) -> bool {
     let norm = |s: &str| s.trim().replace('_', "-").to_ascii_lowercase();
     let na = norm(a);
     let nb = norm(b);

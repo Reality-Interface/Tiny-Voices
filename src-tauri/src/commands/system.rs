@@ -39,7 +39,7 @@ pub fn get_settings(app: AppHandle, state: State<'_, AppState>) -> Result<AppSet
 pub fn update_settings(
     app: AppHandle,
     state: State<'_, AppState>,
-    settings: AppSettings,
+    mut settings: AppSettings,
 ) -> Result<AppSettings, String> {
     let prev = state.storage.load_settings().map_err(|e| e.to_string())?;
     if prev.shortcut_dictate != settings.shortcut_dictate
@@ -62,9 +62,39 @@ pub fn update_settings(
         }
     }
 
+    if settings.local_api_enabled && settings.local_api_token.trim().is_empty() {
+        settings.local_api_token = crate::local_api::generate_api_token();
+    }
+
     if settings.low_memory_mode {
         state.runtime.unload_lid();
     }
+    state
+        .storage
+        .save_settings(&settings)
+        .map_err(|e| e.to_string())?;
+
+    if prev.local_api_enabled != settings.local_api_enabled
+        || prev.local_api_port != settings.local_api_port
+    {
+        crate::local_api::sync_local_api_server(
+            &app,
+            settings.local_api_enabled,
+            settings.local_api_port,
+        );
+    }
+
+    let _ = app.emit("tiny-voices://settings-updated", &settings);
+    Ok(settings)
+}
+
+#[tauri::command]
+pub fn rotate_local_api_token(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<AppSettings, String> {
+    let mut settings = state.storage.load_settings().map_err(|e| e.to_string())?;
+    settings.local_api_token = crate::local_api::generate_api_token();
     state
         .storage
         .save_settings(&settings)
@@ -157,6 +187,7 @@ pub fn delete_all_user_data(
         .storage
         .save_settings(&fresh)
         .map_err(|e| e.to_string())?;
+    crate::local_api::sync_local_api_server(&app, false, fresh.local_api_port);
     let _ = app.emit("tiny-voices://settings-updated", &fresh);
     Ok(fresh)
 }

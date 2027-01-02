@@ -44,6 +44,7 @@ pub struct AppState {
     dictation: Arc<Mutex<DictationInner>>,
     pub download_cancels: Mutex<HashMap<String, Arc<AtomicBool>>>,
     pub file_cancels: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    pub local_api_stop: Mutex<Option<Arc<AtomicBool>>>,
 }
 
 impl AppState {
@@ -87,6 +88,7 @@ impl AppState {
             })),
             download_cancels: Mutex::new(HashMap::new()),
             file_cancels: Mutex::new(HashMap::new()),
+            local_api_stop: Mutex::new(None),
         })
     }
 
@@ -272,16 +274,49 @@ impl AppState {
         emit_snapshot(app, &self.platform, &self.current_snapshot());
     }
 
-    /// Requests an instant mid-session language change replaying buffered audio.
-    pub fn switch_live_language(&self, lang: &str) -> Result<()> {
-        let inner = self
-            .dictation
-            .lock()
-            .map_err(|_| CoreError::SpeechEngine("state lock poisoned".into()))?;
-        if let Some(ref run) = inner.active
-            && let Ok(mut g) = run.force_language.lock()
-        {
-            *g = Some(lang.trim().to_string());
+    /// Switches active recognition language (both persistent setting and any live active session).
+    pub fn switch_live_language(&self, app: &AppHandle, lang: &str) -> Result<()> {
+        let trimmed = lang.trim();
+        let next_manual = if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("auto") {
+            None
+        } else {
+            Some(trimmed.to_string())
+        };
+
+        if let Ok(mut settings) = self.storage.load_settings() {
+            settings.manual_language = next_manual.clone();
+            if let Some(ref code) = next_manual {
+                let fav = model_manager::primary_favorite_code(code);
+                if !settings
+                    .favorite_languages
+                    .iter()
+                    .any(|f| f.eq_ignore_ascii_case(&fav))
+                {
+                    settings.favorite_languages.push(fav);
+                }
+                settings.last_confident_language = Some(code.clone());
+            }
+            self.storage.save_settings(&settings)?;
+            let _ = app.emit("tiny-voices://settings-updated", &settings);
+        }
+
+        if let Some(code) = next_manual {
+            let mut switched_live = false;
+            if let Ok(mut inner) = self.dictation.lock() {
+                if let Some(ref run) = inner.active
+                    && let Ok(mut g) = run.force_language.lock()
+                {
+                    *g = Some(code.clone());
+                    switched_live = true;
+                }
+                inner.snapshot.detected_language = Some(code);
+                if switched_live {
+                    inner.snapshot.language_confidence = Some(1.0);
+                }
+            }
+            if switched_live {
+                emit_snapshot(app, &self.platform, &self.current_snapshot());
+            }
         }
         Ok(())
     }

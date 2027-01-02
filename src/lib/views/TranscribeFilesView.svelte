@@ -97,7 +97,7 @@
 <section class="space-y-4">
   <header class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-lg font-semibold tracking-tight">Transcribe Audio Files</h1>
+      <h1 class="text-lg font-semibold tracking-tight">{store.t("filesTitle")}</h1>
       <p class="text-xs text-fg-muted">
         Offline pure-Rust decoding (WAV, MP3, FLAC, OGG, M4A/AAC) · Full-context TinyASR beam search
       </p>

@@ -47,9 +47,13 @@ pub fn copy_last_transcript(state: State<'_, AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn switch_live_language(state: State<'_, AppState>, language: String) -> Result<(), String> {
+pub fn switch_live_language(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    language: String,
+) -> Result<(), String> {
     state
-        .switch_live_language(&language)
+        .switch_live_language(&app, &language)
         .map_err(|e| e.to_string())
 }
 

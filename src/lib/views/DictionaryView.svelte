@@ -61,10 +61,8 @@
 <section class="space-y-4">
   <header class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-lg font-semibold tracking-tight">Personal Dictionary</h1>
-      <p class="text-xs text-fg-muted">
-        Separate TinyASR acoustic context biasing (hotwords) and deterministic post-transcription replacement
-      </p>
+      <h1 class="text-lg font-semibold tracking-tight">{store.t("dictTitle")}</h1>
+      <p class="text-xs text-fg-muted">{store.t("dictSubtitle")}</p>
     </div>
     <div class="flex items-center gap-1.5">
       <Button size="sm" onclick={() => void exportDict("json")}><Download size={12} /> JSON</Button>
@@ -147,6 +145,8 @@
           <Button
             size="sm"
             variant="ghost"
+            aria-label={store.t("deleteAria")}
+            title={store.t("deleteAria")}
             onclick={async () => {
               await api.deleteDictionaryEntry(entry.id);
               store.dictionary = await api.listDictionary();

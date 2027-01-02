@@ -16,4 +16,3 @@ model-manager = { path = "../crates/model-manager" }
 benchmark = { path = "../crates/benchmark" }
 tinyasr.workspace = true
 hound.workspace = true
-chrono.workspace = true

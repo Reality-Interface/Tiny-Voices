@@ -36,7 +36,7 @@ cargo test --workspace platform_permissions_and_audio_discovery_succeed_quickly 
    - **Windows:** Confirms registration with `--autostart` under HKCU `Software\Microsoft\Windows\CurrentVersion\Run` and syncs with Task Manager → Startup apps.
    - **macOS:** Installs the LaunchAgent plist under `~/Library/LaunchAgents/` with `--autostart`.
    - Launching `tiny-voices --autostart` after completing onboarding opens silently in the system tray / menu bar without stealing desktop focus.
-3. **Cross-Platform CI Matrix:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs automated checks across `ubuntu-latest` (frontend), `windows-latest` (`x86_64`), `macos-15` (`aarch64-apple-darwin`), and `macos-15-intel` (`x86_64-apple-darwin`) on pushes to `main` and `dev` as well as pull requests.
+3. **Cross-Platform CI Matrix:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs fast checks (`ubuntu-latest` frontend audit/check/tests/build + `windows-latest` Rust checks) on `dev` pushes, and runs the full cross-platform matrix across `ubuntu-latest`, `windows-latest` (`x86_64`), `macos-15` (`aarch64-apple-darwin`), and `macos-15-intel` (`x86_64-apple-darwin`) on `main`, pull requests, and manual dispatch.
 
 ---
 

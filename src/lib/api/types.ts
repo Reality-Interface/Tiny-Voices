@@ -92,6 +92,10 @@ export interface AppSettings {
   reducedMotion: boolean;
   theme: ThemeMode;
   transcriptFontSize: number;
+  uiLocale: string;
+  localApiEnabled: boolean;
+  localApiPort: number;
+  localApiToken: string;
 }
 
 export interface LanguagePackInfo {

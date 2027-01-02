@@ -30,8 +30,8 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 cpal = "0.15"
 rubato = "0.16"
-ringbuf = "0.4"
-rusqlite = { version = "0.32", features = ["bundled"] }
+ringbuf = "0.6"
+rusqlite = { version = "0.44", features = ["bundled"] }
 symphonia = { version = "0.5", default-features = false, features = ["wav", "mp3", "flac", "ogg", "vorbis", "aac", "alac", "isomp4", "pcm"] }
 hound = "3.5"
 sha2 = "0.10"
@@ -41,7 +41,7 @@ ureq = { version = "3", default-features = false, features = ["rustls-no-provide
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 unicode-normalization = "0.1"
 arboard = "3"
-chrono = { version = "0.4", features = ["serde"] }
+jiff = "1"
 uuid = { version = "1", features = ["v4", "serde"] }
 
 [profile.release]

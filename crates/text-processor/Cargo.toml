@@ -8,5 +8,5 @@ description = "Deterministic non-LLM speech transcript formatting, dictionary re
 [dependencies]
 tiny-voices-core = { path = "../tiny-voices-core" }
 serde.workspace = true
-chrono.workspace = true
+jiff.workspace = true
 unicode-normalization.workspace = true

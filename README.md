@@ -1,11 +1,10 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="logo/reality-interface-optical-flow-white.png" />
-    <source media="(prefers-color-scheme: light)" srcset="logo/reality-interface-optical-flow-transparent.png" />
-    <img alt="Tiny Voices logo" src="logo/reality-interface-optical-flow-transparent.png" width="88" height="88" />
+    <source media="(prefers-color-scheme: dark)" srcset="logo/tiny-voices-logo-16x9-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="logo/tiny-voices-logo-16x9-transparent.png" />
+    <img alt="Tiny Voices — Your voice. Your device. Your privacy." src="logo/tiny-voices-logo-16x9-transparent.png" width="540" />
   </picture>
 
-  <h1>Tiny Voices</h1>
   <p><strong>Your voice. Your device. Your privacy.</strong></p>
   <p>A fast, lightweight voice-to-text app for Windows and macOS that runs 100% on your computer — no internet, no accounts, and no AI cloud.</p>
 
@@ -103,6 +102,7 @@ Measured directly on **Windows 11 x64** (8-core laptop CPU, no GPU) with quantiz
 | Guide | What You'll Find |
 |---|---|
 | [All Features](docs/features.md) | Concise inventory of every capability |
+| [Local Integration API](docs/local-api.md) | Opt-in loopback automation endpoints & Bearer auth |
 | [Privacy & Security](docs/privacy-and-security.md) | Offline guarantees, local storage, and OS safety rules |
 | [Windows & macOS Support](docs/platform-support.md) | OS integrations, permissions, and safe text insertion |
 | [Troubleshooting](docs/troubleshooting.md) | Quick fixes for microphones, shortcuts, and OS security prompts |

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { applyAppearance, DEFAULT_SETTINGS, store } from "$lib/stores/app.svelte";
+import { detectSystemLocale, resolveEffectiveLocale, UI_LANGUAGES } from "$lib/i18n";
 import {
   formatBytes,
   formatDuration,
@@ -9,6 +10,7 @@ import {
 } from "$lib/utils";
 import WaveformMeter from "$lib/components/WaveformMeter.svelte";
 import OnboardingFlow from "$lib/components/OnboardingFlow.svelte";
+import Sidebar from "$lib/components/Sidebar.svelte";
 import OverviewView from "$lib/views/OverviewView.svelte";
 import SettingsView from "$lib/views/SettingsView.svelte";
 import DictionaryView from "$lib/views/DictionaryView.svelte";
@@ -307,6 +309,134 @@ describe("Intended application workflows", () => {
           settings: expect.objectContaining({ startAtLogin: true }),
         }),
       );
+    });
+  });
+
+  it("displays v0.1.0 across Sidebar, OnboardingFlow, and SettingsView", async () => {
+    invokeMock.mockImplementation(async (cmd: string) => {
+      if (cmd === "get_privacy_storage_info") {
+        return {
+          historyCount: 0,
+          dictionaryCount: 0,
+          databaseBytes: 1024,
+          modelsBytes: 0,
+        };
+      }
+      return undefined;
+    });
+
+    const sidebar = render(Sidebar);
+    expect(screen.getAllByText("v0.1.0").length).toBeGreaterThanOrEqual(1);
+    sidebar.unmount();
+
+    store.settings = { ...DEFAULT_SETTINGS, onboardingCompleted: false, onboardingStep: 0 };
+    const onboarding = render(OnboardingFlow);
+    expect(screen.getAllByText("v0.1.0").length).toBeGreaterThanOrEqual(1);
+    onboarding.unmount();
+
+    store.settings = { ...DEFAULT_SETTINGS, onboardingCompleted: true };
+    const settingsView = render(SettingsView);
+    expect(screen.getByText("Tiny Voices v0.1.0")).toBeTruthy();
+    settingsView.unmount();
+  });
+
+  it("supports 22 UI locales, system auto-detection, RTL direction, and live German switch in Onboarding", async () => {
+    expect(UI_LANGUAGES.length).toBe(22);
+
+    const langSpy = vi.spyOn(navigator, "language", "get").mockReturnValue("de-AT");
+    expect(detectSystemLocale()).toBe("de");
+    expect(resolveEffectiveLocale("system")).toBe("de");
+
+    langSpy.mockReturnValue("xx-YY");
+    expect(detectSystemLocale()).toBe("en");
+    expect(resolveEffectiveLocale("system")).toBe("en");
+    langSpy.mockRestore();
+
+    applyAppearance({ ...DEFAULT_SETTINGS, uiLocale: "ar" });
+    expect(document.documentElement.getAttribute("lang")).toBe("ar");
+    expect(document.documentElement.getAttribute("dir")).toBe("rtl");
+
+    store.settings = { ...DEFAULT_SETTINGS, onboardingCompleted: false, onboardingStep: 0 };
+    invokeMock.mockImplementation(async (cmd: string, args?: unknown) => {
+      if (cmd === "update_settings") {
+        return (args as { settings: typeof DEFAULT_SETTINGS }).settings;
+      }
+      return undefined;
+    });
+
+    render(OnboardingFlow);
+    const select = screen.getByLabelText(/App Language/i) as HTMLSelectElement;
+    await fireEvent.change(select, { target: { value: "de" } });
+
+    await vi.waitFor(() => {
+      expect(screen.getByText("Tiny-Voices-Einrichtung")).toBeTruthy();
+      expect(document.documentElement.getAttribute("lang")).toBe("de");
+      expect(document.documentElement.getAttribute("dir")).toBe("ltr");
+    });
+  });
+
+  it("applies light theme and allows cycling theme in Sidebar and cycling language in OverlayApp", async () => {
+    store.settings = { ...DEFAULT_SETTINGS, onboardingCompleted: true, theme: "dark" };
+    invokeMock.mockImplementation(async (cmd: string, args?: unknown) => {
+      if (cmd === "update_settings") {
+        return (args as { settings: typeof DEFAULT_SETTINGS }).settings;
+      }
+      if (cmd === "get_settings") {
+        return { ...DEFAULT_SETTINGS, theme: "light", uiLocale: "en", manualLanguage: null };
+      }
+      if (cmd === "get_dictation_snapshot") {
+        return { ...store.dictation, state: "listening", detectedLanguage: "en" };
+      }
+      if (cmd === "list_language_packs") {
+        return store.packs;
+      }
+      return undefined;
+    });
+
+    const sidebar = render(Sidebar);
+    await fireEvent.click(screen.getByRole("button", { name: /Switch light or dark theme/i }));
+    await vi.waitFor(() => {
+      expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    });
+    sidebar.unmount();
+
+    const overlay = render(OverlayApp);
+    await vi.waitFor(() => {
+      const langButton = screen.getByRole("button", { name: /Switch recognition language/i });
+      expect(langButton).toBeTruthy();
+      expect(overlay.container.firstElementChild?.className).toContain("bg-white/95");
+    });
+
+    const langButton = screen.getByRole("button", { name: /Switch recognition language/i });
+    await fireEvent.click(langButton);
+
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("switch_live_language", expect.anything());
+    });
+    await fireEvent.contextMenu(langButton);
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("switch_live_language", { language: "auto" });
+    });
+  });
+
+  it("rotates the local loopback API key via rotate_local_api_token in SettingsView", async () => {
+    store.settings = { ...DEFAULT_SETTINGS, localApiEnabled: true, localApiToken: "tv_initial" };
+    invokeMock.mockImplementation(async (cmd: string) => {
+      if (cmd === "get_privacy_storage_info") {
+        return { historyCount: 0, dictionaryCount: 0, databaseBytes: 1024, modelsBytes: 0 };
+      }
+      if (cmd === "rotate_local_api_token") {
+        return { ...store.settings, localApiToken: "tv_rotated_token_123" };
+      }
+      return undefined;
+    });
+
+    render(SettingsView);
+    await fireEvent.click(screen.getByRole("button", { name: /Generate New Key/i }));
+
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("rotate_local_api_token", undefined);
+      expect(store.settings.localApiToken).toBe("tv_rotated_token_123");
     });
   });
 });

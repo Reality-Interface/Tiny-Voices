@@ -312,7 +312,8 @@ pub fn language_display_name(code: &str) -> String {
         "sk" => "Slovak".into(),
         "nl" => "Dutch".into(),
         "sv" => "Swedish".into(),
-        "no-bokmål" | "no-bokmal" | "no" => "Norwegian".into(),
+        "no-bokmål" | "no-bokmal" => "Norwegian (Bokmål)".into(),
+        "no" => "Norwegian".into(),
         "no-nynorsk" => "Norwegian (Nynorsk)".into(),
         "da" => "Danish".into(),
         "is" => "Icelandic".into(),
@@ -324,7 +325,8 @@ pub fn language_display_name(code: &str) -> String {
         "et" => "Estonian".into(),
         "el" => "Greek".into(),
         "bg" => "Bulgarian".into(),
-        "sr" | "sr-latn" => "Serbian".into(),
+        "sr" => "Serbian (Cyrillic)".into(),
+        "sr-latn" => "Serbian (Latin)".into(),
         "hr" => "Croatian".into(),
         "bs" => "Bosnian".into(),
         "sl" => "Slovenian".into(),
@@ -332,8 +334,10 @@ pub fn language_display_name(code: &str) -> String {
         "be" => "Belarusian".into(),
         "lt" => "Lithuanian".into(),
         "lv" => "Latvian".into(),
-        "hi" | "hi-deva" => "Hindi".into(),
-        "mr" | "mr-deva" => "Marathi".into(),
+        "hi" => "Hindi".into(),
+        "hi-deva" => "Hindi (Devanagari)".into(),
+        "mr" => "Marathi".into(),
+        "mr-deva" => "Marathi (Devanagari)".into(),
         "ur" => "Urdu".into(),
         "bn" => "Bengali".into(),
         "gu" => "Gujarati".into(),
@@ -345,15 +349,31 @@ pub fn language_display_name(code: &str) -> String {
         "te" => "Telugu".into(),
         "kn" => "Kannada".into(),
         "ml" => "Malayalam".into(),
-        "zh-hans" | "zh-hant" | "zh" => "Chinese".into(),
-        "ja" | "ja-hira" | "ja-kana" => "Japanese".into(),
+        "zh-hans" => "Chinese (Simplified)".into(),
+        "zh-hant" => "Chinese (Traditional)".into(),
+        "zh" => "Chinese".into(),
+        "ja" => "Japanese".into(),
+        "ja-hira" => "Japanese (Hiragana)".into(),
+        "ja-kana" => "Japanese (Katakana)".into(),
         "yue" => "Cantonese".into(),
         "ko" => "Korean".into(),
-        "ar" | "ar-eg" | "ar-levantine" | "ar-gulf" | "ar-iq" | "ar-ma" | "ar-dz" | "ar-tn"
-        | "ar-ly" | "ar-sd" | "ar-ye" | "ar-mr" => "Arabic".into(),
+        "ar" => "Arabic (Standard)".into(),
+        "ar-eg" => "Arabic (Egyptian)".into(),
+        "ar-levantine" => "Arabic (Levantine)".into(),
+        "ar-gulf" => "Arabic (Gulf)".into(),
+        "ar-iq" => "Arabic (Iraqi)".into(),
+        "ar-ma" => "Arabic (Moroccan)".into(),
+        "ar-dz" => "Arabic (Algerian)".into(),
+        "ar-tn" => "Arabic (Tunisian)".into(),
+        "ar-ly" => "Arabic (Libyan)".into(),
+        "ar-sd" => "Arabic (Sudanese)".into(),
+        "ar-ye" => "Arabic (Yemeni)".into(),
+        "ar-mr" => "Arabic (Mauritanian)".into(),
         "fa" => "Persian".into(),
         "am" => "Amharic".into(),
-        "ku-kurmanji" | "ku-sorani" | "ku" => "Kurdish".into(),
+        "ku-kurmanji" => "Kurdish (Kurmanji)".into(),
+        "ku-sorani" => "Kurdish (Sorani)".into(),
+        "ku" => "Kurdish".into(),
         "he" => "Hebrew".into(),
         "id" => "Indonesian".into(),
         "ms" => "Malay".into(),
@@ -364,7 +384,10 @@ pub fn language_display_name(code: &str) -> String {
         "km" => "Khmer".into(),
         "tr" => "Turkish".into(),
         "az" => "Azerbaijani".into(),
-        "uz-latn" | "uz-latin-russian" | "uz-cyrl" | "uz" => "Uzbek".into(),
+        "uz-latn" => "Uzbek (Latin)".into(),
+        "uz-latin-russian" => "Uzbek (Latin / Cyrillic Mix)".into(),
+        "uz-cyrl" => "Uzbek (Cyrillic)".into(),
+        "uz" => "Uzbek".into(),
         "kk" => "Kazakh".into(),
         "ky" => "Kyrgyz".into(),
         "tg" => "Tajik".into(),
@@ -376,6 +399,25 @@ pub fn language_display_name(code: &str) -> String {
         "hy" => "Armenian".into(),
         _ => code.to_string(),
     }
+}
+
+/// Normalizes verbose dialect/script tags into concise TinyLID candidate codes when registering packs.
+#[must_use]
+pub fn primary_favorite_code(code: &str) -> String {
+    let norm = normalize_code(code);
+    if norm.starts_with("ar-") {
+        return "ar".into();
+    }
+    if norm.starts_with("hi-") {
+        return "hi".into();
+    }
+    if norm.starts_with("mr-") {
+        return "mr".into();
+    }
+    if norm.starts_with("ja-") {
+        return "ja".into();
+    }
+    code.trim().to_string()
 }
 
 #[cfg(test)]

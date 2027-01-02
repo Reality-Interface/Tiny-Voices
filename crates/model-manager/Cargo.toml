@@ -15,4 +15,4 @@ hex.workspace = true
 flate2.workspace = true
 ureq.workspace = true
 rustls.workspace = true
-chrono.workspace = true
+jiff.workspace = true

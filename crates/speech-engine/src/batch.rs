@@ -57,27 +57,38 @@ where
         if let Some(explicit) = manual_language.filter(|s| !s.trim().is_empty()) {
             (explicit.trim().to_string(), None)
         } else {
-            let lid = runtime.load_lid(manager, threads)?;
             let installed = manager.installed_language_codes();
-            let candidates: Vec<&str> = if candidate_languages.is_empty() {
-                installed.iter().map(String::as_str).collect()
+            let mut candidates: Vec<&str> = candidate_languages
+                .iter()
+                .filter(|c| {
+                    installed
+                        .iter()
+                        .any(|inst| crate::language_id::same_base_or_exact(inst, c))
+                })
+                .map(String::as_str)
+                .collect();
+            if candidates.is_empty() {
+                candidates = installed.iter().map(String::as_str).collect();
+            }
+            if candidates.len() == 1 {
+                (candidates[0].to_string(), None)
             } else {
-                candidate_languages.iter().map(String::as_str).collect()
-            };
-            if let Some(ref lid_model) = lid {
-                if let Some((det, p)) = lid_model.detect(pcm_16k, &candidates) {
-                    (det, Some(p))
+                let lid = runtime.load_lid(manager, threads)?;
+                if let Some(ref lid_model) = lid {
+                    if let Some((det, p)) = lid_model.detect(pcm_16k, &candidates) {
+                        (det, Some(p))
+                    } else {
+                        (
+                            candidates.first().copied().unwrap_or("en").to_string(),
+                            Some(0.0),
+                        )
+                    }
                 } else {
                     (
                         candidates.first().copied().unwrap_or("en").to_string(),
-                        Some(0.0),
+                        None,
                     )
                 }
-            } else {
-                (
-                    candidates.first().copied().unwrap_or("en").to_string(),
-                    None,
-                )
             }
         };
 

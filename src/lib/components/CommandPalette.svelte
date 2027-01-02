@@ -13,22 +13,27 @@
     }
   });
 
-  const actions: { label: string; hint: string; run: () => void }[] = [
-    { label: "Start / Stop Dictation", hint: "Voice", run: () => void toggleDictation() },
-    { label: "Go to Overview", hint: "Nav", run: () => go("overview") },
-    { label: "Go to History & Studio", hint: "Nav", run: () => go("history") },
-    { label: "Go to Transcribe Files", hint: "Nav", run: () => go("files") },
-    { label: "Go to Personal Dictionary", hint: "Nav", run: () => go("dictionary") },
-    { label: "Go to Voice Snippets", hint: "Nav", run: () => go("snippets") },
-    { label: "Go to Language Packs", hint: "Nav", run: () => go("packs") },
-    { label: "Go to App Profiles", hint: "Nav", run: () => go("profiles") },
-    { label: "Go to Settings", hint: "Nav", run: () => go("settings") },
+  const actions = $derived<{ label: string; hint: string; run: () => void }[]>([
+    { label: `${store.t("startDictationBtn")} / ${store.t("stopDictationBtn")}`, hint: "Voice", run: () => void toggleDictation() },
+    { label: store.t("navOverview"), hint: "Nav", run: () => go("overview") },
+    { label: store.t("navHistory"), hint: "Nav", run: () => go("history") },
+    { label: store.t("navFiles"), hint: "Nav", run: () => go("files") },
+    { label: store.t("navDictionary"), hint: "Nav", run: () => go("dictionary") },
+    { label: store.t("navSnippets"), hint: "Nav", run: () => go("snippets") },
+    { label: store.t("navPacks"), hint: "Nav", run: () => go("packs") },
+    { label: store.t("navProfiles"), hint: "Nav", run: () => go("profiles") },
+    { label: store.t("navSettings"), hint: "Nav", run: () => go("settings") },
     {
-      label: "Toggle Privacy Mode",
-      hint: "Privacy",
+      label: store.t("cycleThemeAria"),
+      hint: store.t("themeSwitchLabel"),
+      run: () => void store.cycleTheme(),
+    },
+    {
+      label: store.t("privacyModeLabel"),
+      hint: store.t("stepPrivacy"),
       run: () => void store.saveSettings({ ...store.settings, privacyMode: !store.settings.privacyMode }),
     },
-  ];
+  ]);
 
   const filtered = $derived(
     actions.filter((a) => a.label.toLowerCase().includes(query.trim().toLowerCase()))
@@ -61,7 +66,7 @@
           bind:this={searchEl}
           type="text"
           bind:value={query}
-          placeholder="Type a view or command…"
+          placeholder={store.t("cmdPlaceholder")}
           class="w-full bg-transparent text-xs text-fg outline-none placeholder:text-fg-muted"
         />
       </div>
