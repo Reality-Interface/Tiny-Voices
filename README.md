@@ -1,16 +1,17 @@
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="logo/tiny-voices-logo-16x9-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="logo/tiny-voices-logo-16x9-transparent.png" />
-    <img alt="Tiny Voices — Your voice. Your device. Your privacy." src="logo/tiny-voices-logo-16x9-transparent.png" width="540" />
-  </picture>
+  <img alt="Tiny Voices — Your voice. Your device. Your privacy." src="logo/tiny-voices-logo-16x9-banner.png" width="540" />
 
   <p><strong>Your voice. Your device. Your privacy.</strong></p>
   <p>A fast, lightweight voice-to-text app for Windows and macOS that runs 100% on your computer — no internet, no accounts, and no AI cloud.</p>
   <p>Created by <a href="https://www.gowthamsridhar.com/">Gowtham Sridhar</a> · Reality Interface Organization</p>
 
   <p>
-    <a href="https://github.com/sponsors/Reality-Interface"><strong>Support on GitHub Sponsors</strong></a> ·
+    <a href="https://github.com/sponsors/Reality-Interface">
+      <img alt="Sponsor Tiny Voices on GitHub" src="https://img.shields.io/badge/Sponsor_Tiny_Voices-111111?style=for-the-badge&logo=githubsponsors&logoColor=ea4aaa" />
+    </a>
+  </p>
+
+  <p>
     <a href="#getting-started">Getting Started</a> ·
     <a href="#what-you-can-do">Features</a> ·
     <a href="#speed--size">Speed & Size</a> ·
@@ -19,11 +20,11 @@
   </p>
 </div>
 
-> **Help Keep Tiny Voices Alive & Remove OS Install Warnings**
+> **Support Tiny Voices & Help Remove OS Security Warnings**
 >
-> Tiny Voices gives you fast, unlimited offline dictation with **zero accounts, zero cloud fees, zero telemetry, and zero ads**. Maintaining native Windows and macOS releases costs real money — especially **Apple Developer ($99/year)** and **Windows Authenticode Code Signing** certificates needed so installers open smoothly without *"Unverified Developer"* warnings.
+> Tiny Voices gives you fast, unlimited offline dictation with **zero accounts, zero cloud fees, zero telemetry, and zero ads**. Publishing trusted native installers costs real money — especially **Apple Developer ($99/year)** and **Windows Authenticode Code Signing** certificates needed so installers open smoothly without *"Unverified Developer"* warnings.
 >
-> If Tiny Voices saves you time or protects your privacy, please consider [**sponsoring Reality Interface on GitHub**](https://github.com/sponsors/Reality-Interface) — every contribution directly funds code-signing keys and future updates.
+> If Tiny Voices helps your daily workflow or protects your privacy, [**sponsor Reality Interface on GitHub**](https://github.com/sponsors/Reality-Interface) — every contribution goes directly toward code-signing certificates and ongoing maintenance.
 
 ---
 

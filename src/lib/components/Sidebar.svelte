@@ -2,12 +2,12 @@
   import BrandLogo from "./BrandLogo.svelte";
   import { APP_VERSION, resolveEffectiveTheme, store, type NavTab } from "$lib/stores/app.svelte";
   import type { MessageKey } from "$lib/i18n";
-  import Activity from "@lucide/svelte/icons/activity";
   import BookText from "@lucide/svelte/icons/book-text";
   import FileAudio from "@lucide/svelte/icons/file-audio";
   import Globe from "@lucide/svelte/icons/globe";
   import History from "@lucide/svelte/icons/history";
   import Layers from "@lucide/svelte/icons/layers";
+  import LayoutDashboard from "@lucide/svelte/icons/layout-dashboard";
   import Moon from "@lucide/svelte/icons/moon";
   import Settings from "@lucide/svelte/icons/settings";
   import ShieldCheck from "@lucide/svelte/icons/shield-check";
@@ -15,8 +15,8 @@
   import Search from "@lucide/svelte/icons/search";
   import Sun from "@lucide/svelte/icons/sun";
 
-  const navItems: { id: NavTab; labelKey: MessageKey; icon: typeof Activity }[] = [
-    { id: "overview", labelKey: "navOverview", icon: Activity },
+  const navItems: { id: NavTab; labelKey: MessageKey; icon: typeof LayoutDashboard }[] = [
+    { id: "overview", labelKey: "navOverview", icon: LayoutDashboard },
     { id: "history", labelKey: "navHistory", icon: History },
     { id: "files", labelKey: "navFiles", icon: FileAudio },
     { id: "dictionary", labelKey: "navDictionary", icon: BookText },
