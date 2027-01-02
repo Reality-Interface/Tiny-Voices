@@ -107,9 +107,12 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force release-artifacts | Out-Null
-          Get-ChildItem src-tauri/target/release/bundle -Recurse -File |
-            Where-Object { $_.Extension -in ".exe", ".msi" } |
-            Copy-Item -Destination release-artifacts
+          $bundleDirs = @("target/release/bundle", "src-tauri/target/release/bundle") | Where-Object { Test-Path $_ }
+          $installers = foreach ($dir in $bundleDirs) {
+            Get-ChildItem $dir -Recurse -File | Where-Object { $_.Extension -in ".exe", ".msi" }
+          }
+          if (-not $installers) { throw "No Windows installers (.exe/.msi) found under $($bundleDirs -join ', ')" }
+          $installers | Copy-Item -Destination release-artifacts
           if ("${{ steps.signing-prep.outputs.signed_inline }}" -eq "true") {
             foreach ($f in (Get-ChildItem -Path release-artifacts -File | Where-Object { $_.Extension -in ".exe", ".msi" })) {
               $sig = Get-AuthenticodeSignature -FilePath $f.FullName
@@ -117,7 +120,13 @@ jobs:
               if ($sig.Status -ne 'Valid') { throw "Invalid Authenticode signature on $($f.Name)" }
             }
           }
-          Get-FileHash release-artifacts/* -Algorithm SHA256 | Format-Table -AutoSize | Out-File -FilePath release-artifacts/SHA256SUMS-windows.txt -Encoding UTF8
+          Get-ChildItem -Path release-artifacts -File |
+            Where-Object { $_.Extension -in ".exe", ".msi" } |
+            ForEach-Object {
+              $h = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              "$h  $($_.Name)"
+            } |
+            Out-File -FilePath release-artifacts/SHA256SUMS-windows.txt -Encoding UTF8
 
       - name: Cleanup Temporary PFX
         if: always()
@@ -231,14 +240,24 @@ jobs:
       - name: Verify Signature, Notarization & Generate Checksums
         run: |
           mkdir -p release-artifacts
-          cp src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg release-artifacts/
+          found_dmg=0
+          for dir in "target/${{ matrix.target }}/release/bundle/dmg" "src-tauri/target/${{ matrix.target }}/release/bundle/dmg"; do
+            if [ -d "$dir" ]; then
+              cp "$dir"/*.dmg release-artifacts/
+              found_dmg=1
+            fi
+          done
+          if [ "$found_dmg" -eq 0 ]; then
+            echo "No macOS .dmg found under target/${{ matrix.target }}/release/bundle/dmg or src-tauri/target/${{ matrix.target }}/release/bundle/dmg" >&2
+            exit 1
+          fi
           if [ "${{ steps.mac-prep.outputs.signed }}" = "true" ]; then
             for dmg in release-artifacts/*.dmg; do
               codesign --verify --verbose=2 "$dmg"
               xcrun stapler validate "$dmg"
             done
           fi
-          shasum -a 256 release-artifacts/*.dmg > release-artifacts/SHA256SUMS-${{ matrix.target }}.txt
+          (cd release-artifacts && shasum -a 256 *.dmg > SHA256SUMS-${{ matrix.target }}.txt)
 
       - uses: actions/upload-artifact@v7
         with:
