@@ -48,6 +48,14 @@ impl PlatformBackend for StubPlatform {
         Ok(())
     }
 
+    unsafe fn set_overlay_focusable(&self, _raw_handle: isize, _focusable: bool) -> Result<()> {
+        Ok(())
+    }
+
+    fn focus_target_process(&self, _target: &ForegroundContext) -> Result<()> {
+        Ok(())
+    }
+
     fn default_overlay_position(&self, _width: i32, _height: i32) -> (i32, i32) {
         (400, 600)
     }

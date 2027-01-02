@@ -145,6 +145,8 @@ pub fn run() {
             commands::dictation::copy_last_transcript,
             commands::dictation::switch_live_language,
             commands::dictation::dismiss_dictation_overlay,
+            commands::dictation::set_overlay_expanded,
+            commands::dictation::set_overlay_search_focus,
             commands::dictation::undo_last_dictation,
             commands::models::list_language_packs,
             commands::models::refresh_model_catalog,

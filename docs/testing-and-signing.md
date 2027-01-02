@@ -62,7 +62,7 @@ For users worldwide to install and run Tiny Voices seamlessly without macOS Gate
 
 > **Important distinction:** `TAURI_SIGNING_PRIVATE_KEY` only signs Tauri's in-app updater payloads — it does **not** replace Windows Authenticode or Apple Developer ID signatures.
 >
-> **License note:** Free code-signing grants from [SignPath Foundation](https://signpath.org/) require an OSI-approved open-source license. Because Tiny Voices uses a proprietary freeware license ([LICENSE](../LICENSE)), use **Microsoft Artifact Signing** or a commercial **OV / EV Authenticode `.pfx`** certificate on Windows.
+> **License & Sponsorship note:** Free code-signing grants from [SignPath Foundation](https://signpath.org/) require an OSI-approved open-source license. Because Tiny Voices uses a proprietary freeware license ([LICENSE](../LICENSE)), releases require **Microsoft Artifact Signing** (~$9.99/mo) on Windows and an **Apple Developer** membership ($99/yr) on macOS. Community sponsorships at [github.com/sponsors/Reality-Interface](https://github.com/sponsors/Reality-Interface) directly fund these signing keys.
 
 ### 1. Windows Installers (`.exe` NSIS & `.msi`) — Recommended Methods
 

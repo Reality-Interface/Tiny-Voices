@@ -375,7 +375,7 @@ describe("Intended application workflows", () => {
     });
   });
 
-  it("applies light theme and allows cycling theme in Sidebar and cycling language in OverlayApp", async () => {
+  it("applies light theme and uses cohesive searchable language dropdown in OverlayApp and Overview", async () => {
     store.settings = { ...DEFAULT_SETTINGS, onboardingCompleted: true, theme: "dark" };
     invokeMock.mockImplementation(async (cmd: string, args?: unknown) => {
       if (cmd === "update_settings") {
@@ -404,18 +404,43 @@ describe("Intended application workflows", () => {
     await vi.waitFor(() => {
       const langButton = screen.getByRole("button", { name: /Switch recognition language/i });
       expect(langButton).toBeTruthy();
-      expect(overlay.container.firstElementChild?.className).toContain("bg-white/95");
+      expect(overlay.container.innerHTML).toContain("bg-white/95");
     });
 
     const langButton = screen.getByRole("button", { name: /Switch recognition language/i });
     await fireEvent.click(langButton);
 
     await vi.waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("switch_live_language", expect.anything());
+      expect(invokeMock).toHaveBeenCalledWith("set_overlay_expanded", {
+        expanded: true,
+        height: 236,
+      });
+      expect(screen.getByPlaceholderText(/Search language or code/i)).toBeTruthy();
+      expect(screen.getByText(/Русский \(Russian\)/i)).toBeTruthy();
     });
-    await fireEvent.contextMenu(langButton);
+
+    const searchBox = screen.getByPlaceholderText(/Search language or code/i);
+    await fireEvent.input(searchBox, { target: { value: "rus" } });
+    await fireEvent.click(screen.getByRole("option", { name: /RU/i }));
+
     await vi.waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("switch_live_language", { language: "auto" });
+      expect(invokeMock).toHaveBeenCalledWith("switch_live_language", { language: "ru" });
+      expect(invokeMock).toHaveBeenCalledWith("set_overlay_expanded", {
+        expanded: false,
+        height: 52,
+      });
+    });
+    overlay.unmount();
+
+    render(OverviewView);
+    const overviewDropdown = screen.getByRole("button", { name: /Recognition Language/i });
+    await fireEvent.click(overviewDropdown);
+    await vi.waitFor(() => {
+      expect(screen.getByText(/Українська \(Ukrainian\)/i)).toBeTruthy();
+    });
+    await fireEvent.click(screen.getByRole("option", { name: /UK/i }));
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("switch_live_language", { language: "uk" });
     });
   });
 
@@ -458,6 +483,14 @@ describe("Intended application workflows", () => {
 
     await vi.waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith("open_verified_link", { linkId: "website" });
+    });
+
+    const sponsorLink = screen.getByRole("link", { name: /Sponsor on GitHub/i });
+    expect(sponsorLink.getAttribute("href")).toBe("https://github.com/sponsors/Reality-Interface");
+    await fireEvent.click(sponsorLink);
+
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("open_verified_link", { linkId: "sponsor" });
     });
     view.unmount();
 

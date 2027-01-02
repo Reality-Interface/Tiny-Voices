@@ -10,6 +10,7 @@
   <p>Created by <a href="https://www.gowthamsridhar.com/">Gowtham Sridhar</a> · Reality Interface Organization</p>
 
   <p>
+    <a href="https://github.com/sponsors/Reality-Interface"><strong>Support on GitHub Sponsors</strong></a> ·
     <a href="#getting-started">Getting Started</a> ·
     <a href="#what-you-can-do">Features</a> ·
     <a href="#speed--size">Speed & Size</a> ·
@@ -17,6 +18,12 @@
     <a href="#license">License</a>
   </p>
 </div>
+
+> **Help Keep Tiny Voices Alive & Remove OS Install Warnings**
+>
+> Tiny Voices gives you fast, unlimited offline dictation with **zero accounts, zero cloud fees, zero telemetry, and zero ads**. Maintaining native Windows and macOS releases costs real money — especially **Apple Developer ($99/year)** and **Windows Authenticode Code Signing** certificates needed so installers open smoothly without *"Unverified Developer"* warnings.
+>
+> If Tiny Voices saves you time or protects your privacy, please consider [**sponsoring Reality Interface on GitHub**](https://github.com/sponsors/Reality-Interface) — every contribution directly funds code-signing keys and future updates.
 
 ---
 

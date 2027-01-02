@@ -209,6 +209,66 @@ fn real_tinyasr_offline_transcription_if_fixtures_present() {
         );
         println!("WER={:.3} CER={:.3}", rates.wer, rates.cer);
         assert!(rates.wer < 0.25, "unexpectedly high WER: {}", rates.wer);
+
+        // Verify live non-blocking warm switch & return to Auto during active speech session.
+        let det = speech_engine::LanguageDetector::new(
+            None,
+            &["en".into(), "uk".into()],
+            &["en".into(), "ru".into(), "uk".into()],
+            Some("en"),
+        );
+        let mut live = speech_engine::LiveDictationSession::start(
+            &runtime,
+            &manager,
+            det,
+            RecognitionMode::Fast,
+            recommended_threads(),
+            true,
+            Vec::new(),
+        )
+        .unwrap();
+        let half = decoded.samples_16khz.len() / 2;
+        let _ = live
+            .push_audio(
+                &decoded.samples_16khz[..half],
+                &runtime,
+                &manager,
+                None,
+                recommended_threads(),
+                true,
+            )
+            .unwrap();
+        let warm = runtime
+            .cached_for_language(&manager, "uk", true)
+            .expect("uk in same pack must hit warm ModelRuntime cache cleanly");
+        live.apply_manual_language_loaded("uk", warm).unwrap();
+        assert_eq!(live.language(), "uk");
+        live.switch_to_auto(
+            &["en".into(), "uk".into()],
+            &["en".into(), "ru".into(), "uk".into()],
+        );
+        let lid = runtime.load_lid(&manager, recommended_threads()).unwrap();
+        let _ = live
+            .push_audio(
+                &decoded.samples_16khz[half..],
+                &runtime,
+                &manager,
+                lid.as_deref(),
+                recommended_threads(),
+                true,
+            )
+            .unwrap();
+        let (final_live, _) = live
+            .finish(
+                &runtime,
+                &manager,
+                lid.as_deref(),
+                recommended_threads(),
+                true,
+                false,
+            )
+            .unwrap();
+        assert!(!final_live.all_committed_text.trim().is_empty());
     }
 
     let _ = std::fs::remove_dir_all(&temp);

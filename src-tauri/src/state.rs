@@ -20,10 +20,15 @@ use tiny_voices_core::{
     TranscriptWord,
 };
 
+pub(crate) enum LanguageCommand {
+    Manual(String),
+    Auto,
+}
+
 pub(crate) struct ActiveRun {
     stop_flag: Arc<AtomicBool>,
     cancel_flag: Arc<AtomicBool>,
-    force_language: Arc<Mutex<Option<String>>>,
+    force_language: Arc<Mutex<Option<LanguageCommand>>>,
     worker: Option<JoinHandle<()>>,
 }
 
@@ -57,6 +62,7 @@ impl AppState {
 
         if let Ok(settings) = storage.load_settings() {
             let _ = storage.purge_expired_history(settings.history_retention_days);
+            runtime.set_low_memory(settings.low_memory_mode);
         }
 
         let initial_snapshot = DictationSnapshot {
@@ -274,12 +280,21 @@ impl AppState {
         emit_snapshot(app, &self.platform, &self.current_snapshot());
     }
 
-    /// Switches active recognition language (both persistent setting and any live active session).
+    /// Switches active recognition language (persisted to SQLite and signaled cleanly to any live worker).
     pub fn switch_live_language(&self, app: &AppHandle, lang: &str) -> Result<()> {
         let trimmed = lang.trim();
         let next_manual = if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("auto") {
             None
         } else {
+            if self
+                .model_manager
+                .find_installed_model_for_language(trimmed)
+                .is_none()
+            {
+                return Err(CoreError::Model(format!(
+                    "no installed language pack covers '{trimmed}'; install one in Language Packs"
+                )));
+            }
             Some(trimmed.to_string())
         };
 
@@ -300,25 +315,39 @@ impl AppState {
             let _ = app.emit("tiny-voices://settings-updated", &settings);
         }
 
-        if let Some(code) = next_manual {
-            let mut switched_live = false;
-            if let Ok(mut inner) = self.dictation.lock() {
-                if let Some(ref run) = inner.active
-                    && let Ok(mut g) = run.force_language.lock()
-                {
-                    *g = Some(code.clone());
-                    switched_live = true;
-                }
-                inner.snapshot.detected_language = Some(code);
-                if switched_live {
-                    inner.snapshot.language_confidence = Some(1.0);
-                }
+        let cmd = match next_manual.clone() {
+            Some(code) => LanguageCommand::Manual(code),
+            None => LanguageCommand::Auto,
+        };
+
+        let mut switched_live = false;
+        if let Ok(mut inner) = self.dictation.lock() {
+            if let Some(ref run) = inner.active
+                && let Ok(mut g) = run.force_language.lock()
+            {
+                *g = Some(cmd);
+                switched_live = true;
             }
-            if switched_live {
-                emit_snapshot(app, &self.platform, &self.current_snapshot());
+            if let Some(code) = next_manual {
+                inner.snapshot.detected_language = Some(code);
+                inner.snapshot.language_confidence = switched_live.then_some(1.0);
+            } else if switched_live {
+                inner.snapshot.language_confidence = None;
             }
         }
+        if switched_live {
+            emit_snapshot(app, &self.platform, &self.current_snapshot());
+        }
         Ok(())
+    }
+
+    /// Returns a cloned snapshot of the foreground window captured for the current/latest dictation.
+    #[must_use]
+    pub fn last_target(&self) -> Option<ForegroundContext> {
+        self.dictation
+            .lock()
+            .ok()
+            .and_then(|g| g.last_target.clone())
     }
 
     /// Inserts reviewed text when the session paused in `ReadyToInsert` mode.

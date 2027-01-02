@@ -58,6 +58,15 @@ pub trait PlatformBackend: Send + Sync {
     /// Caller must pass a valid native window handle (`HWND` pointer on Windows, `NSWindow*` on macOS).
     unsafe fn configure_overlay_window(&self, raw_handle: isize) -> Result<()>;
 
+    /// Temporarily permits or blocks keyboard focus on the overlay handle (e.g. while typing in its search box).
+    ///
+    /// # Safety
+    /// Caller must pass a valid native window handle (`HWND` on Windows, `NSWindow*` on macOS).
+    unsafe fn set_overlay_focusable(&self, raw_handle: isize, focusable: bool) -> Result<()>;
+
+    /// Returns focus cleanly to the previously captured target window after temporary overlay interaction.
+    fn focus_target_process(&self, target: &ForegroundContext) -> Result<()>;
+
     /// Computes `(x, y)` top-left logical coordinates placing the overlay centered near the bottom
     /// of the primary or cursor-active monitor work area without overlapping the taskbar/dock.
     fn default_overlay_position(&self, width: i32, height: i32) -> (i32, i32);

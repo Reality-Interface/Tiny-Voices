@@ -135,7 +135,9 @@ export const en = {
   popupCancelAria: "Cancel dictation",
   popupDismissAria: "Dismiss overlay",
   popupSwitchLangAria: "Switch recognition language",
-  popupSwitchLangTitle: "Click to cycle recognition language (right-click for Auto)",
+  popupSwitchLangTitle: "Open recognition language dropdown",
+  searchLanguagePlaceholder: "Search language or code…",
+  noMatchingLanguages: "No matching installed languages",
   popupAutoCode: "AUTO",
   popupStateLoad: "Load",
   popupStateMic: "Mic",
@@ -208,6 +210,9 @@ export const en = {
   aboutCreatorLabel: "Creator & Rights Holder",
   aboutOrgLabel: "Organization",
   aboutWebsiteLabel: "Website",
+  aboutSponsorBtn: "Sponsor on GitHub",
+  aboutSponsorText:
+    "Tiny Voices stays free and 100% offline with zero subscriptions. Sponsorships directly fund Apple & Windows code-signing keys (removing OS install warnings) and ongoing development.",
   aboutLicenseLabel: "Copyright & License",
   aboutNotice:
     "Tiny Voices belongs to Gowtham Sridhar under the Reality Interface Organization. Copyright © 2027 Gowtham Sridhar (Reality Interface). All Rights Reserved.",

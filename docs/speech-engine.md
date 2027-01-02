@@ -35,8 +35,8 @@ TinyASR enforces **one language code per recognition session** (no arbitrary mid
 
 1. Candidate list is restricted to languages the user enabled/downloaded (plus optional keyboard/system hints), reducing false positives.
 2. `tinylid::Model` attaches `silero_vad.onnx` so non-speech audio is excluded.
-3. During live auto-detect, detection runs on cumulative buffered speech at **1 s, 2 s, 5 s, 10 s, and 20 s** using upstream confidence gates (`0.85` at 1 s, `0.75` at 2 s, `0.60` at ≥5 s, and `0.40` fallback threshold on finish).
-4. If the detected language switches with sufficient confidence, buffered session audio is replayed cleanly in a new `Session` for that language.
+3. During live auto-detect, detection runs on cumulative buffered speech of the active segment at **1 s, 2 s, 5 s, 10 s, and 20 s** using upstream confidence gates (`0.85` at 1 s, `0.75` at 2 s, `0.60` at ≥5 s, and `0.40` fallback threshold on finish).
+4. **Non-blocking live switching**: Selecting a manual language (or returning to `Auto`) from the Overview or popup dropdown persists the setting immediately, checks the warm dual-pack `ModelRuntime` cache (1 pack in Low-Memory Mode), and loads any uncached `.tzf` pack on a helper thread (`tv-lang-loader`) while audio capture keeps draining its 16-second ring buffer smoothly. Short active segments (`≤ 10 s`) replay buffered audio in the new language; longer sessions preserve prior committed speech cleanly and stream forward in the new language without stalling.
 
 ## Contextual Biasing
 

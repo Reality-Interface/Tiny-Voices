@@ -18,16 +18,48 @@ pub fn start_dictation(
 }
 
 #[tauri::command]
-pub fn stop_dictation(
-    app: AppHandle,
-    state: State<'_, AppState>,
-) -> Result<DictationSnapshot, String> {
-    state.stop_and_finalize(&app).map_err(|e| e.to_string())
+pub async fn stop_dictation(app: AppHandle) -> Result<DictationSnapshot, String> {
+    let app_c = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri::Manager;
+        app_c
+            .state::<AppState>()
+            .stop_and_finalize(&app_c)
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("stop worker failed: {e}"))?
 }
 
 #[tauri::command]
 pub fn cancel_dictation(app: AppHandle, state: State<'_, AppState>) {
     state.cancel_dictation(&app);
+}
+
+#[tauri::command]
+pub fn set_overlay_expanded(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    expanded: bool,
+    height: Option<f64>,
+) {
+    crate::overlay::set_overlay_expanded(
+        &app,
+        state.platform.as_ref(),
+        expanded,
+        height.unwrap_or(236.0),
+    );
+}
+
+#[tauri::command]
+pub fn set_overlay_search_focus(app: AppHandle, state: State<'_, AppState>, interactive: bool) {
+    let target = state.last_target();
+    crate::overlay::set_overlay_search_focus(
+        &app,
+        state.platform.as_ref(),
+        target.as_ref(),
+        interactive,
+    );
 }
 
 #[tauri::command]

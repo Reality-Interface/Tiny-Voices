@@ -11,6 +11,7 @@
   import ExternalLink from "@lucide/svelte/icons/external-link";
   import Eye from "@lucide/svelte/icons/eye";
   import EyeOff from "@lucide/svelte/icons/eye-off";
+  import Heart from "@lucide/svelte/icons/heart";
   import Info from "@lucide/svelte/icons/info";
   import KeyRound from "@lucide/svelte/icons/key-round";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
@@ -416,6 +417,25 @@
     <div class="rounded-lg border border-border bg-bg px-3 py-2 text-[11px] leading-relaxed text-fg-muted">
       <span class="font-medium text-fg">{store.t("aboutLicenseLabel")}:</span>
       {store.t("aboutNotice")}
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-bg px-3 py-2.5">
+      <p class="min-w-0 flex-1 text-[11px] leading-relaxed text-fg-muted">
+        {store.t("aboutSponsorText")}
+      </p>
+      <a
+        href="https://github.com/sponsors/Reality-Interface"
+        target="_blank"
+        rel="noopener noreferrer"
+        onclick={(e) => {
+          e.preventDefault();
+          void api.openVerifiedLink("sponsor");
+        }}
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-accent bg-accent px-3 py-1.5 text-[11px] font-medium text-accent-fg transition-opacity hover:opacity-90"
+      >
+        <Heart size={12} />
+        {store.t("aboutSponsorBtn")}
+      </a>
     </div>
   </div>
 </section>

@@ -67,8 +67,8 @@ html.overlay-root #overlay-app {
   background: transparent !important;
   margin: 0;
   padding: 0;
-  width: 240px;
-  height: 52px;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
 }
 

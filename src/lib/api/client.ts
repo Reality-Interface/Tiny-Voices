@@ -33,6 +33,10 @@ export const api = {
   copyLastTranscript: () => invoke<void>("copy_last_transcript"),
   switchLiveLanguage: (language: string) => invoke<void>("switch_live_language", { language }),
   dismissOverlay: () => invoke<void>("dismiss_dictation_overlay"),
+  setOverlayExpanded: (expanded: boolean, height?: number) =>
+    invoke<void>("set_overlay_expanded", { expanded, height: height ?? null }),
+  setOverlaySearchFocus: (interactive: boolean) =>
+    invoke<void>("set_overlay_search_focus", { interactive }),
   undoLastDictation: () => invoke<void>("undo_last_dictation"),
 
   // Models
@@ -97,7 +101,7 @@ export const api = {
   deleteAllUserData: () => invoke<AppSettings>("delete_all_user_data"),
   runDiagnosticBenchmark: (language?: string) =>
     invoke<BenchmarkReport>("run_diagnostic_benchmark", { language: language ?? null }),
-  openVerifiedLink: (linkId: "website" | "repository") =>
+  openVerifiedLink: (linkId: "website" | "repository" | "sponsor") =>
     invoke<void>("open_verified_link", { linkId }),
 
   // Push events

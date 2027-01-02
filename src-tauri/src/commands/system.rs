@@ -66,9 +66,7 @@ pub fn update_settings(
         settings.local_api_token = crate::local_api::generate_api_token();
     }
 
-    if settings.low_memory_mode {
-        state.runtime.unload_lid();
-    }
+    state.runtime.set_low_memory(settings.low_memory_mode);
     state
         .storage
         .save_settings(&settings)
@@ -219,6 +217,7 @@ pub fn open_verified_link(link_id: String) -> Result<(), String> {
     let url = match link_id.as_str() {
         "website" => "https://www.gowthamsridhar.com/",
         "repository" => "https://github.com/Reality-Interface/Tiny-Voices",
+        "sponsor" => "https://github.com/sponsors/Reality-Interface",
         _ => return Err("unknown verified external link".into()),
     };
 

@@ -18,9 +18,10 @@ pub struct LoadedModels {
 }
 
 /// Manages active ASR and TinyLID model instances in memory, supporting lazy load,
-/// thread tuning, and automatic idle unloading for low-RAM devices.
+/// dual-pack hot-swapping, thread tuning, and automatic idle unloading for low-RAM devices.
 pub struct ModelRuntime {
-    current_asr: Mutex<Option<Arc<LoadedModels>>>,
+    cached_asr: Mutex<Vec<Arc<LoadedModels>>>,
+    max_asr_packs: Mutex<usize>,
     current_lid: Mutex<Option<Arc<LidModel>>>,
     last_used: Mutex<Instant>,
 }
@@ -36,9 +37,24 @@ impl ModelRuntime {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            current_asr: Mutex::new(None),
+            cached_asr: Mutex::new(Vec::with_capacity(2)),
+            max_asr_packs: Mutex::new(2),
             current_lid: Mutex::new(None),
             last_used: Mutex::new(Instant::now()),
+        }
+    }
+
+    /// Configures how many recent ASR packs remain warm in RAM (1 in low-memory mode, 2 normally for instant switching).
+    pub fn set_low_memory(&self, low_memory: bool) {
+        let cap = if low_memory { 1 } else { 2 };
+        if let Ok(mut max_g) = self.max_asr_packs.lock() {
+            *max_g = cap;
+        }
+        if let Ok(mut cache) = self.cached_asr.lock() {
+            cache.truncate(cap);
+        }
+        if low_memory {
+            self.unload_lid();
         }
     }
 
@@ -71,8 +87,8 @@ impl ModelRuntime {
 
     /// Unloads cached ASR and TinyLID weights from RAM.
     pub fn unload_all(&self) {
-        if let Ok(mut g) = self.current_asr.lock() {
-            *g = None;
+        if let Ok(mut g) = self.cached_asr.lock() {
+            g.clear();
         }
         if let Ok(mut g) = self.current_lid.lock() {
             *g = None;
@@ -89,7 +105,27 @@ impl ModelRuntime {
     /// Returns `true` when an ASR language pack is currently resident in memory.
     #[must_use]
     pub fn is_asr_loaded(&self) -> bool {
-        self.current_asr.lock().is_ok_and(|g| g.is_some())
+        self.cached_asr.lock().is_ok_and(|g| !g.is_empty())
+    }
+
+    /// Returns a warm cached bundle immediately without disk I/O if already loaded for `lang_code`.
+    #[must_use]
+    pub fn cached_for_language(
+        &self,
+        manager: &ModelManager,
+        lang_code: &str,
+        enable_para: bool,
+    ) -> Option<Arc<LoadedModels>> {
+        let asr_path = manager.find_installed_model_for_language(lang_code)?;
+        let (_, _, para_opt) = manager.helper_paths();
+        let want_para = enable_para && para_opt.is_some();
+        let mut cache = self.cached_asr.lock().ok()?;
+        let pos = cache
+            .iter()
+            .position(|m| m.pack_path == asr_path && m.has_para == want_para)?;
+        let hit = cache.remove(pos);
+        cache.insert(0, Arc::clone(&hit));
+        Some(hit)
     }
 
     /// Loads (or reuses cached) TinyASR + Silero VAD + optional TinyPar bundle for `lang_code`.
@@ -113,18 +149,21 @@ impl ModelRuntime {
         let vad_path = vad_opt.ok_or_else(|| {
             CoreError::Model("Silero VAD (silero_vad.onnx) is not installed".into())
         })?;
+        let want_para = enable_para && para_opt.is_some();
 
-        // Fast path: reuse cached model if same `.tzf` pack and TinyPar setting match.
+        // Fast path: reuse warm cached model if `.tzf` pack and TinyPar setting match.
         {
-            let guard = self
-                .current_asr
+            let mut cache = self
+                .cached_asr
                 .lock()
                 .map_err(|_| CoreError::SpeechEngine("ASR cache lock poisoned".into()))?;
-            if let Some(ref loaded) = *guard
-                && loaded.pack_path == asr_path
-                && loaded.has_para == (enable_para && para_opt.is_some())
+            if let Some(pos) = cache
+                .iter()
+                .position(|loaded| loaded.pack_path == asr_path && loaded.has_para == want_para)
             {
-                return Ok(Arc::clone(loaded));
+                let hit = cache.remove(pos);
+                cache.insert(0, Arc::clone(&hit));
+                return Ok(hit);
             }
         }
 
@@ -140,11 +179,14 @@ impl ModelRuntime {
         )?;
         let arc = Arc::new(loaded);
 
-        let mut guard = self
-            .current_asr
+        let max_packs = self.max_asr_packs.lock().map_or(2, |g| *g).max(1);
+        let mut cache = self
+            .cached_asr
             .lock()
             .map_err(|_| CoreError::SpeechEngine("ASR cache lock poisoned".into()))?;
-        *guard = Some(Arc::clone(&arc));
+        cache.retain(|m| m.pack_path != arc.pack_path || m.has_para != arc.has_para);
+        cache.insert(0, Arc::clone(&arc));
+        cache.truncate(max_packs);
         Ok(arc)
     }
 

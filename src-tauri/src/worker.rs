@@ -2,15 +2,15 @@
 //! deterministic text processing, and focus-safe OS insertion.
 
 use crate::shortcuts::bind_cancel_shortcut_active;
-use crate::state::{DictationInner, emit_snapshot, schedule_idle_reset};
+use crate::state::{DictationInner, LanguageCommand, emit_snapshot, schedule_idle_reset};
 use audio_engine::{CaptureSession, CueKind, play_cue_async};
 use jiff::Timestamp;
 use model_manager::ModelManager;
 use platform::{InsertionOutcome, PlatformBackend};
-use speech_engine::{LanguageDetector, LiveDictationSession, ModelRuntime};
+use speech_engine::{LanguageDetector, LiveDictationSession, LoadedModels, ModelRuntime};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 use storage::Storage;
@@ -18,9 +18,15 @@ use tauri::AppHandle;
 use text_processor::{ProcessorConfig, TextProcessor, VoiceAction};
 use tiny_voices_core::{
     ActivationMode, AppProfile, AppSettings, DictationSnapshot, DictationState, ForegroundContext,
-    InsertionBehavior, RecognitionMode, TranscriptRecord,
+    InsertionBehavior, RecognitionMode, Result as CoreResult, TranscriptRecord,
 };
 use uuid::Uuid;
+
+struct PendingModelSwap {
+    seq: u64,
+    target_lang: String,
+    rx: mpsc::Receiver<CoreResult<Arc<LoadedModels>>>,
+}
 
 pub(crate) struct WorkerCtx {
     pub app: AppHandle,
@@ -34,7 +40,7 @@ pub(crate) struct WorkerCtx {
     pub foreground: Option<ForegroundContext>,
     pub stop_flag: Arc<AtomicBool>,
     pub cancel_flag: Arc<AtomicBool>,
-    pub force_language: Arc<Mutex<Option<String>>>,
+    pub force_language: Arc<Mutex<Option<LanguageCommand>>>,
 }
 
 /// Runs live dictation until stopped or cancelled, cleaning up mic hardware and audio buffers on exit.
@@ -88,7 +94,7 @@ pub(crate) fn run_dictation_worker(ctx: WorkerCtx) {
             .collect()
     };
 
-    let lid_opt = if manual_lang.is_none() && installed.len() > 1 {
+    let mut lid_opt = if manual_lang.is_none() && installed.len() > 1 {
         ctx.runtime
             .load_lid(&ctx.model_manager, threads)
             .ok()
@@ -133,6 +139,8 @@ pub(crate) fn run_dictation_worker(ctx: WorkerCtx) {
     let start_instant = Instant::now();
     let mut live_inserted_len = 0usize;
     let mut last_speech_at = Instant::now();
+    let mut switch_seq: u64 = 0;
+    let mut pending_swap: Option<PendingModelSwap> = None;
 
     while !ctx.stop_flag.load(Ordering::Acquire) {
         if capture.is_disconnected() {
@@ -140,23 +148,145 @@ pub(crate) fn run_dictation_worker(ctx: WorkerCtx) {
             return;
         }
 
-        if let Ok(mut fl) = ctx.force_language.lock()
-            && let Some(new_lang) = fl.take()
+        // Check if an in-flight asynchronous model load completed without pausing capture.
+        if let Some(ref swap) = pending_swap
+            && let Ok(load_res) = swap.rx.try_recv()
         {
-            if let Err(err) = live.switch_manual_language(
-                &new_lang,
-                &ctx.runtime,
-                &ctx.model_manager,
-                threads,
-                settings.use_tinypar,
-            ) {
-                fail_worker(&ctx, err.to_string());
-                return;
+            let completed_seq = swap.seq;
+            let next_lang = swap.target_lang.clone();
+            pending_swap = None;
+            if completed_seq == switch_seq {
+                match load_res {
+                    Ok(loaded) => {
+                        if let Err(err) = live.apply_manual_language_loaded(&next_lang, loaded) {
+                            update_snapshot(&ctx, |snap| {
+                                snap.error_message = Some(err.to_string());
+                            });
+                        } else {
+                            let step = live.preview_snapshot(Some(1.0));
+                            let proc_cfg = ProcessorConfig {
+                                mode: proc_mode,
+                                language: step.language.clone(),
+                                remove_fillers: settings.remove_fillers,
+                                auto_capitalize: settings.auto_capitalize,
+                                developer_mode: dev_mode,
+                                command_prefix: settings.command_prefix.clone(),
+                                dictionary: dict_entries.clone(),
+                                snippets: snippets.clone(),
+                                template_vars: HashMap::new(),
+                            };
+                            let preview_processed = if step.all_committed_text.is_empty() {
+                                String::new()
+                            } else {
+                                TextProcessor::process(&step.all_committed_text, &proc_cfg)
+                                    .processed_text
+                            };
+                            update_snapshot(&ctx, |snap| {
+                                snap.error_message = None;
+                                snap.detected_language = Some(next_lang);
+                                snap.language_confidence = Some(1.0);
+                                snap.committed_text = step.all_committed_text;
+                                snap.partial_text = step.partial_text;
+                                snap.processed_text = preview_processed;
+                            });
+                        }
+                    }
+                    Err(err) => {
+                        update_snapshot(&ctx, |snap| {
+                            snap.error_message = Some(err.to_string());
+                        });
+                    }
+                }
             }
-            update_snapshot(&ctx, |snap| {
-                snap.detected_language = Some(new_lang);
-                snap.language_confidence = Some(1.0);
-            });
+        }
+
+        if let Ok(mut fl) = ctx.force_language.lock()
+            && let Some(cmd) = fl.take()
+        {
+            switch_seq += 1;
+            match cmd {
+                LanguageCommand::Auto => {
+                    pending_swap = None;
+                    let latest_favs = ctx
+                        .storage
+                        .load_settings()
+                        .map(|s| s.favorite_languages)
+                        .unwrap_or_else(|_| settings.favorite_languages.clone());
+                    let latest_installed = ctx.model_manager.installed_language_codes();
+                    if lid_opt.is_none() && latest_installed.len() > 1 {
+                        lid_opt = ctx
+                            .runtime
+                            .load_lid(&ctx.model_manager, threads)
+                            .ok()
+                            .flatten();
+                    }
+                    live.switch_to_auto(&latest_favs, &latest_installed);
+                    update_snapshot(&ctx, |snap| {
+                        snap.error_message = None;
+                        snap.language_confidence = None;
+                    });
+                }
+                LanguageCommand::Manual(new_lang) => {
+                    if let Some(warm) = ctx.runtime.cached_for_language(
+                        &ctx.model_manager,
+                        &new_lang,
+                        settings.use_tinypar,
+                    ) {
+                        pending_swap = None;
+                        if let Err(err) = live.apply_manual_language_loaded(&new_lang, warm) {
+                            update_snapshot(&ctx, |snap| {
+                                snap.error_message = Some(err.to_string());
+                            });
+                        } else {
+                            let step = live.preview_snapshot(Some(1.0));
+                            let proc_cfg = ProcessorConfig {
+                                mode: proc_mode,
+                                language: step.language.clone(),
+                                remove_fillers: settings.remove_fillers,
+                                auto_capitalize: settings.auto_capitalize,
+                                developer_mode: dev_mode,
+                                command_prefix: settings.command_prefix.clone(),
+                                dictionary: dict_entries.clone(),
+                                snippets: snippets.clone(),
+                                template_vars: HashMap::new(),
+                            };
+                            let preview_processed = if step.all_committed_text.is_empty() {
+                                String::new()
+                            } else {
+                                TextProcessor::process(&step.all_committed_text, &proc_cfg)
+                                    .processed_text
+                            };
+                            update_snapshot(&ctx, |snap| {
+                                snap.error_message = None;
+                                snap.detected_language = Some(new_lang);
+                                snap.language_confidence = Some(1.0);
+                                snap.committed_text = step.all_committed_text;
+                                snap.partial_text = step.partial_text;
+                                snap.processed_text = preview_processed;
+                            });
+                        }
+                    } else {
+                        // Load uncached `.tzf` model pack on a helper thread so mic draining & timer never freeze.
+                        let (tx, rx) = mpsc::channel();
+                        let rt = Arc::clone(&ctx.runtime);
+                        let mgr = Arc::clone(&ctx.model_manager);
+                        let lang_clone = new_lang.clone();
+                        let use_tp = settings.use_tinypar;
+                        thread::Builder::new()
+                            .name("tv-lang-loader".into())
+                            .spawn(move || {
+                                let res = rt.load_for_language(&mgr, &lang_clone, threads, use_tp);
+                                let _ = tx.send(res);
+                            })
+                            .ok();
+                        pending_swap = Some(PendingModelSwap {
+                            seq: switch_seq,
+                            target_lang: new_lang,
+                            rx,
+                        });
+                    }
+                }
+            }
         }
 
         let (pcm_16k, stats) = match capture.drain_16khz() {
@@ -166,6 +296,19 @@ pub(crate) fn run_dictation_worker(ctx: WorkerCtx) {
                 return;
             }
         };
+
+        if pending_swap.is_some() {
+            live.record_deferred_audio(&pcm_16k);
+            if stats.rms > 0.02 {
+                last_speech_at = Instant::now();
+            }
+            update_snapshot(&ctx, |snap| {
+                snap.rms_level = stats.rms;
+                snap.duration_ms = start_instant.elapsed().as_millis() as u64;
+            });
+            thread::sleep(Duration::from_millis(40));
+            continue;
+        }
 
         if !pcm_16k.is_empty() {
             match live.push_audio(
@@ -260,12 +403,19 @@ pub(crate) fn run_dictation_worker(ctx: WorkerCtx) {
     }
 
     if ctx.cancel_flag.load(Ordering::Acquire) {
+        drop(pending_swap);
         drop(capture);
         drop(live);
         if settings.audio_cues_enabled {
             play_cue_async(CueKind::Stop);
         }
         return;
+    }
+
+    if let Some(swap) = pending_swap.take()
+        && let Ok(Ok(loaded)) = swap.rx.recv_timeout(Duration::from_secs(3))
+    {
+        let _ = live.apply_manual_language_loaded(&swap.target_lang, loaded);
     }
 
     update_snapshot(&ctx, |snap| {

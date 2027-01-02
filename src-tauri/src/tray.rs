@@ -1,12 +1,14 @@
 //! Native Windows system tray and macOS menu-bar controls.
 
 use crate::state::AppState;
+use std::sync::atomic::{AtomicU8, Ordering};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager};
 use tiny_voices_core::DictationState;
 
 const TRAY_ID: &str = "tiny-voices-tray";
+static LAST_TRAY_STATE: AtomicU8 = AtomicU8::new(u8::MAX);
 
 /// Builds the tray/menu-bar icon and action menu for controlling dictation without opening the main window.
 pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
@@ -79,8 +81,21 @@ pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Updates the tray tooltip to reflect genuine dictation lifecycle state.
+/// Updates the tray tooltip cleanly only when dictation state transitions (avoids 25 Hz OS churn).
 pub fn update_tray_tooltip(app: &AppHandle, state: DictationState) {
+    let code = match state {
+        DictationState::Idle => 0,
+        DictationState::LoadingModel => 1,
+        DictationState::Listening => 2,
+        DictationState::SpeechDetected => 3,
+        DictationState::Processing => 4,
+        DictationState::ReadyToInsert => 5,
+        DictationState::Completed => 6,
+        DictationState::Error => 7,
+    };
+    if LAST_TRAY_STATE.swap(code, Ordering::AcqRel) == code {
+        return;
+    }
     let label = match state {
         DictationState::Idle => "Tiny Voices v0.1.0 — Idle (Offline)",
         DictationState::LoadingModel => "Tiny Voices v0.1.0 — Loading Speech Model…",

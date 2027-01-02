@@ -38,7 +38,7 @@ pub struct CaptureHandle {
 pub struct CaptureSession;
 
 impl CaptureSession {
-    /// Opens the selected (or default) microphone and starts streaming into a bounded 4-second ring buffer.
+    /// Opens the selected (or default) microphone and starts streaming into a bounded 16-second ring buffer.
     pub fn start(device_id: Option<&str>) -> Result<CaptureHandle> {
         let device = find_input_device(device_id)?;
         let device_name = device.name().unwrap_or_else(|_| "Microphone".into());
@@ -51,8 +51,8 @@ impl CaptureSession {
         let sample_format = supported.sample_format();
         let config: StreamConfig = supported.into();
 
-        // Bounded SPSC ring buffer holding ~4 seconds of raw interleaved samples.
-        let capacity = (sample_rate as usize) * channels.max(1) * 4;
+        // Bounded SPSC ring buffer holding ~16 seconds of raw interleaved samples to tolerate mid-session model loads cleanly.
+        let capacity = (sample_rate as usize) * channels.max(1) * 16;
         let rb = HeapRb::<f32>::new(capacity.max(8192));
         let (producer, consumer) = rb.split();
 

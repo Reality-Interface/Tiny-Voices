@@ -51,6 +51,6 @@ Microphone (CPAL)
 
 ## IPC & Multi-Window Model
 
-- **Main window (`main`)**: Full management workspace (Overview, History, File Studio, Dictionary, Snippets, Language Packs, App Profiles, Settings).
-- **Floating overlay (`overlay`)**: Minimal 240×52 non-activating, transparent pill rendered from its own lightweight entrypoint (`overlay.html`), hidden completely while `Idle`.
-- **Capabilities**: Split across `src-tauri/capabilities/default.json` and `overlay.json` with least-privilege permissions and strict CSP (`default-src 'self'`).
+- **Main window (`main`)**: Full management workspace (Overview, History, File Studio, Dictionary, Snippets, Language Packs, App Profiles, Settings + About).
+- **Floating overlay (`overlay`)**: Minimal `240×52` non-activating, transparent pill (`overlay.html`) that hides while `Idle`, throttles OS window/tray calls to state transitions only (preventing UI stall at 25 Hz audio updates), and expands upward cleanly when opening its searchable language dropdown while keeping the target window focus-safe.
+- **Capabilities**: Split across `src-tauri/capabilities/default.json` and `overlay.json` with least-privilege permissions and strict CSP (`default-src 'self'`). External project links use an allowlisted Rust opener (`open_verified_link`) with no wildcard shell access.

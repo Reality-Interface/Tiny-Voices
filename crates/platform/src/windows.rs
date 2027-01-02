@@ -12,7 +12,7 @@ use std::path::Path;
 use std::thread;
 use std::time::Duration;
 use tiny_voices_core::{CoreError, ForegroundContext, PermissionStatus, Result};
-use windows::Win32::Foundation::{CloseHandle, HWND, MAX_PATH, POINT, RECT};
+use windows::Win32::Foundation::{BOOL, CloseHandle, HWND, LPARAM, MAX_PATH, POINT, RECT};
 use windows::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
 };
@@ -34,8 +34,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VIRTUAL_KEY, VK_CONTROL, VK_V, VK_Z,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetCursorPos, GetForegroundWindow, GetWindowLongW, GetWindowTextW,
-    GetWindowThreadProcessId, SetWindowLongW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+    EnumWindows, GWL_EXSTYLE, GetCursorPos, GetForegroundWindow, GetWindowLongW, GetWindowTextW,
+    GetWindowThreadProcessId, IsWindowVisible, SetForegroundWindow, SetWindowLongW,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
 };
 use windows::core::w;
 
@@ -153,14 +154,68 @@ impl PlatformBackend for WindowsPlatform {
     }
 
     unsafe fn configure_overlay_window(&self, raw_handle: isize) -> Result<()> {
+        unsafe { self.set_overlay_focusable(raw_handle, false) }
+    }
+
+    unsafe fn set_overlay_focusable(&self, raw_handle: isize, focusable: bool) -> Result<()> {
         let hwnd = HWND(raw_handle as *mut _);
         if hwnd.0.is_null() {
             return Err(CoreError::Platform("null HWND for overlay window".into()));
         }
         unsafe {
             let ex = GetWindowLongW(hwnd, GWL_EXSTYLE);
-            let flags = (WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST).0 as i32;
-            SetWindowLongW(hwnd, GWL_EXSTYLE, ex | flags);
+            let keep = (WS_EX_TOOLWINDOW | WS_EX_TOPMOST).0 as i32;
+            let no_act = WS_EX_NOACTIVATE.0 as i32;
+            let next = if focusable {
+                (ex | keep) & !no_act
+            } else {
+                ex | keep | no_act
+            };
+            if next != ex {
+                SetWindowLongW(hwnd, GWL_EXSTYLE, next);
+            }
+            if focusable {
+                let _ = SetForegroundWindow(hwnd);
+            }
+        }
+        Ok(())
+    }
+
+    fn focus_target_process(&self, target: &ForegroundContext) -> Result<()> {
+        if target.process_id == 0 {
+            return Ok(());
+        }
+        struct SearchState {
+            pid: u32,
+            found: isize,
+        }
+        unsafe extern "system" fn enum_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
+            let st = unsafe { &mut *(lparam.0 as *mut SearchState) };
+            unsafe {
+                if !IsWindowVisible(hwnd).as_bool() {
+                    return BOOL(1);
+                }
+                let mut win_pid = 0u32;
+                GetWindowThreadProcessId(hwnd, Some(&mut win_pid));
+                if win_pid == st.pid {
+                    st.found = hwnd.0 as isize;
+                    return BOOL(0);
+                }
+            }
+            BOOL(1)
+        }
+        let mut st = SearchState {
+            pid: target.process_id,
+            found: 0,
+        };
+        unsafe {
+            let _ = EnumWindows(
+                Some(enum_proc),
+                LPARAM((&mut st as *mut SearchState) as isize),
+            );
+            if st.found != 0 {
+                let _ = SetForegroundWindow(HWND(st.found as *mut _));
+            }
         }
         Ok(())
     }

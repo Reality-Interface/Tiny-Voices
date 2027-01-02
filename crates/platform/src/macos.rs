@@ -149,6 +149,41 @@ impl PlatformBackend for MacOsPlatform {
         Ok(())
     }
 
+    unsafe fn set_overlay_focusable(&self, raw_handle: isize, focusable: bool) -> Result<()> {
+        autoreleasepool(|| {
+            let ns_window = raw_handle as *mut Object;
+            if ns_window.is_null() {
+                return Err(CoreError::Platform("null NSWindow pointer".into()));
+            }
+            unsafe {
+                let _: () = msg_send![ns_window, setLevel: 25isize];
+                if focusable {
+                    let _: () =
+                        msg_send![ns_window, makeKeyAndOrderFront: std::ptr::null_mut::<Object>()];
+                }
+            }
+            Ok(())
+        })
+    }
+
+    fn focus_target_process(&self, target: &ForegroundContext) -> Result<()> {
+        if target.process_id == 0 {
+            return Ok(());
+        }
+        autoreleasepool(|| unsafe {
+            let Some(cls) = Class::get("NSRunningApplication") else {
+                return Ok(());
+            };
+            let app: *mut Object =
+                msg_send![cls, runningApplicationWithProcessIdentifier: target.process_id as i32];
+            if !app.is_null() {
+                // NSApplicationActivateIgnoringOtherApps = 1 << 1
+                let _: bool = msg_send![app, activateWithOptions: 2usize];
+            }
+            Ok(())
+        })
+    }
+
     fn default_overlay_position(&self, width: i32, height: i32) -> (i32, i32) {
         let bounds = CGDisplay::main().bounds();
         let screen_w = (bounds.size.width as i32).max(width);

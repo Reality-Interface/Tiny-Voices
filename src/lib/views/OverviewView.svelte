@@ -1,6 +1,7 @@
 <script lang="ts">
   import Button from "$lib/components/ui/Button.svelte";
   import Badge from "$lib/components/ui/Badge.svelte";
+  import LanguageDropdown from "$lib/components/LanguageDropdown.svelte";
   import WaveformMeter from "$lib/components/WaveformMeter.svelte";
   import { store } from "$lib/stores/app.svelte";
   import { api } from "$lib/api/client";
@@ -255,20 +256,22 @@
         <Globe size={14} class="text-accent" />
         {store.t("recognitionLangLabel")}
       </div>
-      <select
-        aria-label={store.t("recognitionLangLabel")}
-        class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs"
-        value={store.settings.manualLanguage ?? ""}
-        onchange={(e) => {
-          const val = e.currentTarget.value || null;
-          void api.switchLiveLanguage(val ?? "auto");
+      <LanguageDropdown
+        languages={store.packs.filter((p) => p.installed && !p.isHelper).flatMap((p) => p.languages)}
+        value={store.settings.manualLanguage}
+        detectedLanguage={store.dictation.detectedLanguage}
+        ariaLabel={store.t("recognitionLangLabel")}
+        autoLabel={store.t("autoDetectLabel")}
+        searchPlaceholder={store.t("searchLanguagePlaceholder")}
+        emptyLabel={store.t("noMatchingLanguages")}
+        onSelect={async (code) => {
+          try {
+            await api.switchLiveLanguage(code ?? "auto");
+          } catch (err) {
+            store.notify(String(err), "error");
+          }
         }}
-      >
-        <option value="">{store.t("autoDetectLabel")}</option>
-        {#each store.packs.filter((p) => p.installed && !p.isHelper).flatMap((p) => p.languages) as code}
-          <option value={code}>{code}</option>
-        {/each}
-      </select>
+      />
     </div>
 
     <div class="rounded-xl border border-border bg-surface p-3.5 space-y-2">

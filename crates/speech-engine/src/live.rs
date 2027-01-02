@@ -26,6 +26,10 @@ pub struct LiveStepUpdate {
     pub words: Vec<TranscriptWord>,
 }
 
+/// Threshold below which a language switch replays existing utterance audio; above it,
+/// prior committed text is preserved cleanly and the new language starts streaming seamlessly.
+const SHORT_UTTERANCE_REPLAY_SAMPLES: usize = 16_000 * 10;
+
 /// Active live dictation session holding buffered session PCM for language replay or second-pass polish.
 ///
 /// `inner` (`Session<'static>`) borrows `models` and is always dropped explicitly first inside `Drop`.
@@ -36,6 +40,8 @@ pub struct LiveDictationSession {
     recognition_mode: RecognitionMode,
     bias_phrases: Vec<String>,
     buffered_16k: Vec<f32>,
+    segment_start_sample: usize,
+    prefix_word_count: usize,
     committed_words: Vec<TranscriptWord>,
     current_partial: String,
     speech_detected: bool,
@@ -72,6 +78,8 @@ impl LiveDictationSession {
             recognition_mode,
             bias_phrases,
             buffered_16k: Vec::with_capacity(16_000 * 15),
+            segment_start_sample: 0,
+            prefix_word_count: 0,
             committed_words: Vec::new(),
             current_partial: String::new(),
             speech_detected: false,
@@ -111,7 +119,8 @@ impl LiveDictationSession {
             }
         }
 
-        if let Some(decision) = self.detector.maybe_check_live(lid, &self.buffered_16k)
+        let active_slice = &self.buffered_16k[self.segment_start_sample..];
+        if let Some(decision) = self.detector.maybe_check_live(lid, active_slice)
             && decision.changed_from_active
         {
             self.switch_language_and_replay(
@@ -133,8 +142,38 @@ impl LiveDictationSession {
         Ok(self.current_snapshot(newly_committed, eou, None))
     }
 
-    /// Manually switches recognition language mid-session, locking out TinyLID auto-reverts
-    /// and replaying buffered session audio into a fresh `Session`.
+    /// Buffers raw PCM while an asynchronous background model swap is in flight so capture never stalls.
+    pub fn record_deferred_audio(&mut self, pcm_16k: &[f32]) {
+        if !pcm_16k.is_empty() {
+            self.buffered_16k.extend_from_slice(pcm_16k);
+            if pcm_16k.iter().any(|&s| s.abs() > 0.015) {
+                self.speech_detected = true;
+            }
+        }
+    }
+
+    /// Manually switches recognition language mid-session using a preloaded/warm bundle without blocking audio capture.
+    pub fn apply_manual_language_loaded(
+        &mut self,
+        new_lang: &str,
+        loaded: Arc<LoadedModels>,
+    ) -> Result<()> {
+        self.detector.set_manual_language(new_lang);
+        self.apply_loaded_switch(new_lang, loaded)
+    }
+
+    /// Re-enables TinyLID auto-detection mid-session without stopping the active capture stream.
+    pub fn switch_to_auto(&mut self, favorites: &[String], installed_codes: &[String]) {
+        self.detector.unlock_auto(favorites, installed_codes);
+    }
+
+    /// Returns committed + partial preview text snapshot cleanly without requiring audio input.
+    #[must_use]
+    pub fn preview_snapshot(&self, confidence: Option<f32>) -> LiveStepUpdate {
+        self.current_snapshot(String::new(), false, confidence)
+    }
+
+    /// Manually switches recognition language mid-session, locking out TinyLID auto-reverts.
     pub fn switch_manual_language(
         &mut self,
         new_lang: &str,
@@ -147,7 +186,7 @@ impl LiveDictationSession {
         self.switch_language_and_replay(new_lang, runtime, manager, threads, use_tinypar)
     }
 
-    /// Switches recognition language mid-session and replays buffered audio into a fresh `Session`.
+    /// Switches recognition language mid-session using cached or freshly loaded models.
     pub fn switch_language_and_replay(
         &mut self,
         new_lang: &str,
@@ -156,17 +195,43 @@ impl LiveDictationSession {
         threads: usize,
         use_tinypar: bool,
     ) -> Result<()> {
-        self.inner.take();
         let loaded = runtime.load_for_language(manager, new_lang, threads, use_tinypar)?;
+        self.apply_loaded_switch(new_lang, loaded)
+    }
+
+    fn apply_loaded_switch(&mut self, new_lang: &str, loaded: Arc<LoadedModels>) -> Result<()> {
+        let replay_short = self
+            .buffered_16k
+            .len()
+            .saturating_sub(self.segment_start_sample)
+            <= SHORT_UTTERANCE_REPLAY_SAMPLES;
+
+        if !replay_short {
+            // Preserve committed prior-language text rather than freezing CPU to replay minutes of audio.
+            if let Some(mut prev) = self.inner.take() {
+                let tail_events = prev.finish();
+                let _ = self.apply_events(tail_events);
+            }
+            self.current_partial.clear();
+            self.segment_start_sample = self.buffered_16k.len();
+            self.prefix_word_count = self.committed_words.len();
+            let new_sess =
+                create_session(&loaded, new_lang, self.recognition_mode, &self.bias_phrases)?;
+            self.models = loaded;
+            self.inner = Some(new_sess);
+            return Ok(());
+        }
+
+        self.inner.take();
         let mut new_sess =
             create_session(&loaded, new_lang, self.recognition_mode, &self.bias_phrases)?;
 
         self.models = loaded;
-        self.committed_words.clear();
+        self.committed_words.truncate(self.prefix_word_count);
         self.current_partial.clear();
 
-        // Replay existing audio in 320 ms blocks so streaming state mirrors real capture.
-        let mut offset = 0;
+        // Replay existing short segment audio in 320 ms blocks so streaming state mirrors real capture.
+        let mut offset = self.segment_start_sample;
         while offset < self.buffered_16k.len() {
             let end = (offset + 5120).min(self.buffered_16k.len());
             let evs = new_sess.push(&self.buffered_16k[offset..end]);
@@ -189,7 +254,8 @@ impl LiveDictationSession {
         run_second_pass: bool,
     ) -> Result<(LiveStepUpdate, bool)> {
         runtime.touch();
-        let final_decision = self.detector.finalize(lid, &self.buffered_16k);
+        let active_slice = &self.buffered_16k[self.segment_start_sample..];
+        let final_decision = self.detector.finalize(lid, active_slice);
         if final_decision.changed_from_active {
             let _ = self.switch_language_and_replay(
                 &final_decision.language,
@@ -207,9 +273,10 @@ impl LiveDictationSession {
         let (newly_committed, eou) = self.apply_events(final_events);
         self.current_partial.clear();
 
-        // Optional full-context second-pass polish using `tinyasr::Transcription` when audio is short enough.
+        // Optional full-context second-pass polish using `tinyasr::Transcription` on the current active segment.
+        let segment_audio = &self.buffered_16k[self.segment_start_sample..];
         if run_second_pass
-            && !self.buffered_16k.is_empty()
+            && !segment_audio.is_empty()
             && self.recognition_mode == RecognitionMode::Accurate
             && let Ok(mut tx) =
                 Transcription::new(&self.models.models, self.detector.active_language(), 4)
@@ -218,14 +285,15 @@ impl LiveDictationSession {
                 let refs: Vec<&str> = self.bias_phrases.iter().map(String::as_str).collect();
                 tx.set_context_phrases(&refs, tinyasr::DEFAULT_CONTEXT_SCORE);
             }
-            tx.push(&self.buffered_16k);
+            tx.push(segment_audio);
             tx.finish();
             let mut polished = Vec::new();
             for block in tx {
                 polished.extend(block.into_iter().map(map_word));
             }
             if !polished.is_empty() {
-                self.committed_words = polished;
+                self.committed_words.truncate(self.prefix_word_count);
+                self.committed_words.extend(polished);
             }
         }
 

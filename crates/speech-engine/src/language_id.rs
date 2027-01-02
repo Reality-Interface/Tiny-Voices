@@ -50,24 +50,7 @@ impl LanguageDetector {
         }
 
         // Collect unique candidate codes restricted to installed/favorite languages (never expand silently).
-        let mut candidates: Vec<String> = Vec::new();
-        for code in favorites {
-            if installed_codes.iter().any(|c| same_base_or_exact(c, code))
-                && !candidates.iter().any(|c| c.eq_ignore_ascii_case(code))
-            {
-                candidates.push(code.clone());
-            }
-        }
-        if candidates.is_empty() {
-            for code in installed_codes {
-                if !candidates.iter().any(|c| c.eq_ignore_ascii_case(code)) {
-                    candidates.push(code.clone());
-                }
-            }
-        }
-        if candidates.is_empty() {
-            candidates.push("en".to_string());
-        }
+        let candidates = build_candidate_list(favorites, installed_codes);
 
         let fallback = last_confident
             .filter(|lc| candidates.iter().any(|c| c.eq_ignore_ascii_case(lc)))
@@ -106,6 +89,18 @@ impl LanguageDetector {
         self.last_confidence = 1.0;
         self.next_checkpoint_idx = CHECKPOINT_SECONDS.len();
         self.locked_manual = true;
+    }
+
+    /// Re-enables progressive TinyLID auto-detection mid-session across favorite/installed languages.
+    pub fn unlock_auto(&mut self, favorites: &[String], installed_codes: &[String]) {
+        self.candidates = build_candidate_list(favorites, installed_codes);
+        if self.candidates.is_empty() {
+            self.candidates.push(self.active_language.clone());
+        }
+        self.fallback = self.active_language.clone();
+        self.last_confidence = 0.0;
+        self.next_checkpoint_idx = 0;
+        self.locked_manual = false;
     }
 
     /// Evaluates progressive checkpoints during live recording when enough speech has accumulated.
@@ -234,6 +229,28 @@ pub fn format_vtt_timestamp(seconds: f32) -> String {
     format!("{h:02}:{m:02}:{s:02}.{ms:03}")
 }
 
+fn build_candidate_list(favorites: &[String], installed_codes: &[String]) -> Vec<String> {
+    let mut candidates: Vec<String> = Vec::new();
+    for code in favorites {
+        if installed_codes.iter().any(|c| same_base_or_exact(c, code))
+            && !candidates.iter().any(|c| c.eq_ignore_ascii_case(code))
+        {
+            candidates.push(code.clone());
+        }
+    }
+    if candidates.is_empty() {
+        for code in installed_codes {
+            if !candidates.iter().any(|c| c.eq_ignore_ascii_case(code)) {
+                candidates.push(code.clone());
+            }
+        }
+    }
+    if candidates.is_empty() {
+        candidates.push("en".to_string());
+    }
+    candidates
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -249,7 +266,7 @@ mod tests {
         assert_eq!(det.candidates, vec!["en".to_string()]);
         assert_eq!(det.active_language(), "en");
 
-        let manual = LanguageDetector::new(
+        let mut manual = LanguageDetector::new(
             Some("ru"),
             &["en".into()],
             &["en".into(), "ru".into()],
@@ -257,6 +274,10 @@ mod tests {
         );
         assert_eq!(manual.active_language(), "ru");
         assert!(manual.locked_manual);
+
+        manual.unlock_auto(&["en".into(), "ru".into()], &["en".into(), "ru".into()]);
+        assert!(!manual.locked_manual);
+        assert_eq!(manual.candidates, vec!["en".to_string(), "ru".to_string()]);
     }
 
     #[test]
