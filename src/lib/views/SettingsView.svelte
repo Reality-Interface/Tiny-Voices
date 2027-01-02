@@ -3,6 +3,7 @@
   import Switch from "$lib/components/ui/Switch.svelte";
   import { APP_VERSION, store } from "$lib/stores/app.svelte";
   import { api } from "$lib/api/client";
+  import BrandText from "$lib/components/BrandText.svelte";
   import { detectSystemLocale, UI_LANGUAGES } from "$lib/i18n";
   import { formatBytes } from "$lib/utils";
   import type { BenchmarkReport, PrivacyStorageInfo } from "$lib/api/types";
@@ -72,8 +73,12 @@
       <h1 class="text-xl font-semibold tracking-tight">{store.t("settingsTitle")}</h1>
       <p class="text-sm text-fg-muted">{store.t("settingsSubtitle")}</p>
     </div>
-    <span class="rounded border border-border bg-surface px-2.5 py-1 font-mono text-xs text-fg-muted">
-      {store.t("appName")} v{APP_VERSION}
+    <span
+      aria-label={`${store.t("appName")} v${APP_VERSION}`}
+      class="inline-flex items-center gap-1.5 rounded border border-border bg-surface px-2.5 py-1 text-xs text-fg-muted"
+    >
+      <span class="font-brand text-fg">{store.t("appName")}</span>
+      <span class="font-mono">v{APP_VERSION}</span>
     </span>
   </header>
 
@@ -415,7 +420,7 @@
     <div class="flex items-center justify-between gap-2">
       <h2 class="text-xs font-semibold flex items-center gap-1.5">
         <Info size={14} class="text-accent" />
-        {store.t("aboutSection")}
+        <BrandText text={store.t("aboutSection")} />
       </h2>
       <span class="font-mono text-[11px] text-fg-muted">v{APP_VERSION}</span>
     </div>

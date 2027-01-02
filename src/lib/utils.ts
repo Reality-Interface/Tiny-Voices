@@ -57,3 +57,17 @@ export function formatShortcutFromEvent(e: KeyboardEvent): string | null {
 
   return mods.length > 0 ? [...mods, key].join("+") : key;
 }
+
+export interface BrandTextPart {
+  text: string;
+  isBrand: boolean;
+}
+
+/** Splits localized headings so only the "Tiny Voices" app name renders in the logo wordmark font. */
+export function splitBrandParts(text: string): BrandTextPart[] {
+  const tokens = text.split(/(Tiny[ -]Voices)/g).filter((part) => part.length > 0);
+  return tokens.map((part) => ({
+    text: part,
+    isBrand: /^Tiny[ -]Voices$/.test(part),
+  }));
+}

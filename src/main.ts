@@ -1,3 +1,4 @@
+import "@fontsource/nunito/latin-700.css";
 import "./app.css";
 import { mount } from "svelte";
 import App from "./App.svelte";

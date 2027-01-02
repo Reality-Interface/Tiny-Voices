@@ -9,8 +9,8 @@ Tiny Voices targets **Windows** and **macOS** from one shared Rust + Svelte code
 | **Windows 11** (22H2 / 24H2+) | x86_64 | WASAPI (`cpal`) | `SendInput` Unicode + Clipboard fallback + UIA guards | Primary target — Local execution currently blocked by Windows Defender ASR (see [Testing & Signing](testing-and-signing.md)) |
 | **Windows 10** (1809 / 21H2 / 22H2) | x86_64 | WASAPI (`cpal`) | `SendInput` Unicode + Clipboard fallback + UIA guards | Compatible APIs — Verified target |
 | **Windows 11+** | ARM64 (`aarch64-pc-windows-msvc`) | WASAPI (`cpal`) | `SendInput` + UIA | CI / cross-compile target — Hardware testing needed |
-| **macOS 13–15+** | Apple Silicon (`aarch64-apple-darwin`) | CoreAudio (`cpal`) | Accessibility + `CGEvent` + `NSPasteboard` | Implemented + macOS CI `.dmg` — Mac hardware test required |
-| **macOS 13–15+** | Intel (`x86_64-apple-darwin`) | CoreAudio (`cpal`) | Accessibility + `CGEvent` + `NSPasteboard` | Implemented + macOS CI `.dmg` — Mac hardware test required |
+| **macOS 15–27+** (Sequoia / Tahoe / Golden Gate) | Apple Silicon (`aarch64-apple-darwin`) | CoreAudio (`cpal`) | Accessibility + `CGEvent` + `NSPasteboard` | Implemented + macOS 26 CI `.dmg` — Mac hardware test required |
+| **macOS 15–26** (Sequoia / Tahoe final Intel) | Intel (`x86_64-apple-darwin`) | CoreAudio (`cpal`) | Accessibility + `CGEvent` + `NSPasteboard` | Implemented + macOS Intel CI `.dmg` — Mac hardware test required |
 
 ## Windows Native Behavior (10, 11, and Future Releases)
 

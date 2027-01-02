@@ -327,16 +327,24 @@ describe("Intended application workflows", () => {
 
     const sidebar = render(Sidebar);
     expect(screen.getAllByText("v0.1.0").length).toBeGreaterThanOrEqual(1);
+    const brandTitle = screen.getByText("Tiny Voices");
+    expect(brandTitle.className).toContain("font-brand");
+    expect(brandTitle.className).not.toContain("truncate");
+    expect(screen.getByText("Overview").className).not.toContain("font-brand");
     sidebar.unmount();
 
     store.settings = { ...DEFAULT_SETTINGS, onboardingCompleted: false, onboardingStep: 0 };
     const onboarding = render(OnboardingFlow);
+    expect(screen.getByRole("heading", { level: 1, name: "Tiny Voices Setup" })).toBeTruthy();
+    expect(screen.getByText("Tiny Voices").className).toContain("font-brand");
     expect(screen.getAllByText("v0.1.0").length).toBeGreaterThanOrEqual(1);
     onboarding.unmount();
 
     store.settings = { ...DEFAULT_SETTINGS, onboardingCompleted: true };
     const settingsView = render(SettingsView);
-    expect(screen.getByText("Tiny Voices v0.1.0")).toBeTruthy();
+    expect(screen.getByLabelText("Tiny Voices v0.1.0")).toBeTruthy();
+    const badgeBrand = screen.getAllByText("Tiny Voices")[0];
+    expect(badgeBrand.className).toContain("font-brand");
     settingsView.unmount();
   });
 
@@ -369,7 +377,7 @@ describe("Intended application workflows", () => {
     await fireEvent.change(select, { target: { value: "de" } });
 
     await vi.waitFor(() => {
-      expect(screen.getByText("Tiny-Voices-Einrichtung")).toBeTruthy();
+      expect(screen.getByRole("heading", { level: 1, name: "Tiny-Voices-Einrichtung" })).toBeTruthy();
       expect(document.documentElement.getAttribute("lang")).toBe("de");
       expect(document.documentElement.getAttribute("dir")).toBe("ltr");
     });
@@ -496,7 +504,7 @@ describe("Intended application workflows", () => {
 
     store.settings = { ...DEFAULT_SETTINGS, uiLocale: "de" };
     render(SettingsView);
-    expect(screen.getByText("Über Tiny Voices")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Über Tiny Voices" })).toBeTruthy();
   });
 
   it("scales root UI size comfortably (default 115%) and lets users customize text sizes in Onboarding and Settings", async () => {

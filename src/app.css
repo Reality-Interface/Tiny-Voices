@@ -1,7 +1,14 @@
 @import "tailwindcss";
 
+@utility font-brand {
+  font-family: "Nunito", var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-feature-settings: normal;
+}
+
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Segoe UI Variable Display", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
 
   --color-bg: var(--tv-bg);
@@ -23,13 +30,17 @@
   --tv-surface: #ffffff;
   --tv-surface-2: #eaeaea;
   --tv-fg: #0a0a0a;
-  --tv-fg-muted: #525252;
-  --tv-border: #dcdcdc;
+  --tv-fg-muted: #404040;
+  --tv-border: #d8d8d8;
   --tv-accent: #111111;
   --tv-accent-fg: #ffffff;
   --tv-danger: #111111;
   --tv-warn: #404040;
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   color-scheme: light;
 }
 
@@ -38,8 +49,8 @@
   --tv-surface: #111111;
   --tv-surface-2: #1c1c1c;
   --tv-fg: #f5f5f5;
-  --tv-fg-muted: #a3a3a3;
-  --tv-border: #262626;
+  --tv-fg-muted: #b4b4b4;
+  --tv-border: #2a2a2a;
   --tv-accent: #ffffff;
   --tv-accent-fg: #000000;
   --tv-danger: #ffffff;

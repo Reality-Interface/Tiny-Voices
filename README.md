@@ -47,7 +47,7 @@
 | Platform | Package on GitHub Releases | Status |
 |---|---|---|
 | **Windows 10 / 11+ (64-bit)** | `Tiny Voices_*_x64-setup.exe` or `.msi` | Built & verified locally + Windows CI |
-| **macOS 13+ (Apple Silicon & Intel)** | `Tiny Voices_*_aarch64.dmg` / `_x64.dmg` | Verified on `macos-15` & `macos-15-intel` CI (real MacBook hardware check welcome) |
+| **macOS 15+ (Sequoia, Tahoe 26, Golden Gate 27+)** | `Tiny Voices_*_aarch64.dmg` (Apple Silicon) / `_x64.dmg` (Intel) | Verified on `macos-26` & `macos-15-intel` CI (older EOL macOS ≤14 excluded) |
 
 ### Quick Install Steps
 

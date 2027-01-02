@@ -13,7 +13,8 @@
   xmlns="http://www.w3.org/2000/svg"
   width={size}
   height={size}
-  viewBox="0 0 512 512"
+  viewBox="48 112 416 288"
+  preserveAspectRatio="xMidYMid meet"
   role="img"
   aria-label={ariaLabel}
   class={className}

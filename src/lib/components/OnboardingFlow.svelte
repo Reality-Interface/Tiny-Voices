@@ -1,5 +1,6 @@
 <script lang="ts">
   import BrandLogo from "./BrandLogo.svelte";
+  import BrandText from "./BrandText.svelte";
   import Button from "./ui/Button.svelte";
   import Badge from "./ui/Badge.svelte";
   import { APP_VERSION, resolveEffectiveTheme, store } from "$lib/stores/app.svelte";
@@ -113,13 +114,13 @@
 <div class="flex min-h-screen items-center justify-center bg-bg p-6">
   <div class="w-full max-w-3xl rounded-xl border border-border bg-surface p-7 shadow-sm">
     <div class="mb-6 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-fg">
-          <BrandLogo size={26} ariaLabel={store.t("emblemAria")} />
+      <div class="flex items-center gap-3.5">
+        <div class="flex h-12 w-13 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-2 px-1.5 text-fg shadow-2xs">
+          <BrandLogo size={36} ariaLabel={store.t("emblemAria")} />
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="text-lg font-semibold">{store.t("setupTitle")}</h1>
+            <h1 class="text-lg font-bold tracking-tight"><BrandText text={store.t("setupTitle")} /></h1>
             <span class="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-fg-muted">
               v{APP_VERSION}
             </span>

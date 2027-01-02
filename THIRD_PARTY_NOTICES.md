@@ -34,3 +34,4 @@ Tiny Voices is distributed under the **Tiny Voices Software License** ([LICENSE]
 - `tailwindcss` / `@tailwindcss/vite` — MIT
 - `clsx` / `tailwind-merge` / `tailwind-variants` — MIT
 - `@tauri-apps/api` & Tauri JS plugins — Apache-2.0 OR MIT
+- `@fontsource/nunito` (`Nunito` wordmark font, Latin 700 subset) — SIL Open Font License 1.1 (The Nunito Project Authors)

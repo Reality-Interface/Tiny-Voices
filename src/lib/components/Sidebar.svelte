@@ -31,21 +31,20 @@
 
 <aside
   aria-label={store.t("navAria")}
-  class="flex h-full w-64 shrink-0 flex-col border-r border-border bg-surface px-3.5 py-4"
+  class="flex h-full w-72 shrink-0 flex-col border-r border-border bg-surface px-4 py-4"
 >
-  <div class="mb-4 flex items-center justify-between gap-2 px-1.5">
-    <div class="flex min-w-0 items-center gap-2.5">
-      <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-fg">
-        <BrandLogo size={22} ariaLabel={store.t("emblemAria")} />
+  <div class="mb-4 flex items-center justify-between gap-2.5 px-1">
+    <div class="flex min-w-0 items-center gap-3">
+      <div class="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-2 px-1.5 text-fg shadow-2xs">
+        <BrandLogo size={34} ariaLabel={store.t("emblemAria")} />
       </div>
       <div class="min-w-0">
-        <div class="flex items-center gap-1.5">
-          <span class="truncate text-base font-semibold tracking-tight">{store.t("appName")}</span>
-          <span class="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
-            v{APP_VERSION}
-          </span>
+        <div class="font-brand text-[1.15rem] leading-tight whitespace-nowrap text-fg">
+          {store.t("appName")}
         </div>
-        <div class="truncate text-xs text-fg-muted">{store.t("offlineEngine")}</div>
+        <div class="mt-0.5 text-xs font-medium text-fg-muted whitespace-nowrap">
+          {store.t("offlineEngine")}
+        </div>
       </div>
     </div>
 
@@ -54,7 +53,7 @@
       onclick={() => void store.cycleTheme()}
       aria-label={store.t("cycleThemeAria")}
       title={store.t("cycleThemeAria")}
-      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-bg text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer"
+      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-bg text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer"
     >
       {#if isLight}
         <Moon size={15} />
