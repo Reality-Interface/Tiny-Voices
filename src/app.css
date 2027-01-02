@@ -61,9 +61,14 @@
   color-scheme: dark;
 }
 
+html:not(.overlay-root) {
+  font-size: 18.4px;
+}
+
 html.overlay-root,
 html.overlay-root body,
 html.overlay-root #overlay-app {
+  font-size: 16px !important;
   background: transparent !important;
   margin: 0;
   padding: 0;

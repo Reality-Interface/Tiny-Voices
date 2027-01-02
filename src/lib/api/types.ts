@@ -93,6 +93,7 @@ export interface AppSettings {
   theme: ThemeMode;
   transcriptFontSize: number;
   uiLocale: string;
+  uiScalePercent: number;
   localApiEnabled: boolean;
   localApiPort: number;
   localApiToken: string;

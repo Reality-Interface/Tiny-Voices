@@ -66,13 +66,13 @@
   }
 </script>
 
-<section class="space-y-5 text-xs">
+<section class="space-y-5 text-sm">
   <header class="flex flex-wrap items-center justify-between gap-2">
     <div>
-      <h1 class="text-lg font-semibold tracking-tight">{store.t("settingsTitle")}</h1>
-      <p class="text-xs text-fg-muted">{store.t("settingsSubtitle")}</p>
+      <h1 class="text-xl font-semibold tracking-tight">{store.t("settingsTitle")}</h1>
+      <p class="text-sm text-fg-muted">{store.t("settingsSubtitle")}</p>
     </div>
-    <span class="rounded border border-border bg-surface px-2 py-0.5 font-mono text-[11px] text-fg-muted">
+    <span class="rounded border border-border bg-surface px-2.5 py-1 font-mono text-xs text-fg-muted">
       {store.t("appName")} v{APP_VERSION}
     </span>
   </header>
@@ -346,14 +346,47 @@
           {/each}
         </select>
       </label>
+      <div class="space-y-2 md:col-span-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-fg-muted">{store.t("uiScaleLabel", { pct: store.settings.uiScalePercent })}</span>
+          <div class="flex flex-wrap gap-1.5">
+            {#each [
+              { pct: 100, key: "uiScaleCompact" as const },
+              { pct: 115, key: "uiScaleComfortable" as const },
+              { pct: 130, key: "uiScaleLarge" as const },
+              { pct: 145, key: "uiScaleExtraLarge" as const },
+            ] as preset}
+              <button
+                type="button"
+                onclick={() => void patch({ uiScalePercent: preset.pct })}
+                class="rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer {store.settings.uiScalePercent === preset.pct
+                  ? 'border-accent bg-accent text-accent-fg'
+                  : 'border-border bg-bg text-fg-muted hover:text-fg'}"
+              >
+                {store.t(preset.key)} ({preset.pct}%)
+              </button>
+            {/each}
+          </div>
+        </div>
+        <input
+          type="range"
+          aria-label={store.t("uiScaleLabel", { pct: store.settings.uiScalePercent })}
+          min={95}
+          max={150}
+          step={5}
+          value={store.settings.uiScalePercent}
+          oninput={(e) => void patch({ uiScalePercent: Number(e.currentTarget.value) })}
+          class="w-full accent-accent"
+        />
+      </div>
     </div>
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <label class="space-y-1">
         <span class="text-fg-muted">{store.t("transcriptFontSizeLabel", { px: store.settings.transcriptFontSize })}</span>
         <input
           type="range"
-          min={12}
-          max={22}
+          min={14}
+          max={28}
           value={store.settings.transcriptFontSize}
           oninput={(e) => void patch({ transcriptFontSize: Number(e.currentTarget.value) })}
           class="w-full accent-accent"

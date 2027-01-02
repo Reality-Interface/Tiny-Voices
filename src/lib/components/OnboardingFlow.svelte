@@ -111,20 +111,20 @@
 </script>
 
 <div class="flex min-h-screen items-center justify-center bg-bg p-6">
-  <div class="w-full max-w-2xl rounded-xl border border-border bg-surface p-6 shadow-sm">
+  <div class="w-full max-w-3xl rounded-xl border border-border bg-surface p-7 shadow-sm">
     <div class="mb-6 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface-2 text-fg">
-          <BrandLogo size={24} ariaLabel={store.t("emblemAria")} />
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-fg">
+          <BrandLogo size={26} ariaLabel={store.t("emblemAria")} />
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="text-base font-semibold">{store.t("setupTitle")}</h1>
-            <span class="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
+            <h1 class="text-lg font-semibold">{store.t("setupTitle")}</h1>
+            <span class="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-fg-muted">
               v{APP_VERSION}
             </span>
           </div>
-          <p class="text-xs text-fg-muted">{store.t("tagline")}</p>
+          <p class="text-sm text-fg-muted">{store.t("tagline")}</p>
         </div>
       </div>
 
@@ -151,7 +151,7 @@
         <button
           type="button"
           onclick={() => void persistStep(idx)}
-          class="rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors cursor-pointer {idx === step
+          class="rounded-md border px-2 py-2 text-xs font-medium transition-colors cursor-pointer {idx === step
             ? 'border-accent bg-accent text-accent-fg'
             : idx < step
               ? 'border-border bg-surface-2 text-fg'
@@ -163,38 +163,68 @@
     </div>
 
     {#if step === 0}
-      <div class="space-y-4 text-xs leading-relaxed text-fg-muted">
-        <div class="flex items-center gap-2 text-sm font-medium text-fg">
-          <Shield size={16} class="text-accent" />
+      <div class="space-y-4 text-sm leading-relaxed text-fg-muted">
+        <div class="flex items-center gap-2 text-base font-medium text-fg">
+          <Shield size={17} class="text-accent" />
           {store.t("privacyHeadline")}
         </div>
         <p>{store.t("privacyBody")}</p>
 
-        <label class="block space-y-1.5 pt-1 text-fg">
-          <span class="flex items-center gap-1.5 text-xs font-medium">
-            <Globe size={13} class="text-accent" />
-            {store.t("appLanguageLabel")}
-          </span>
-          <select
-            aria-label={store.t("appLanguageLabel")}
-            class="w-full rounded-lg border border-border bg-bg px-3 py-2 text-xs text-fg"
-            value={store.settings.uiLocale}
-            onchange={(e) =>
-              void store.saveSettings({
-                ...store.settings,
-                uiLocale: e.currentTarget.value,
-              })}
-          >
-            <option value="en">English (Default)</option>
-            <option value="system">{systemLangOption}</option>
-            {#each UI_LANGUAGES.filter((l) => l.code !== "en") as lang}
-              <option value={lang.code}>{lang.nativeLabel} — {lang.englishLabel}</option>
-            {/each}
-          </select>
-        </label>
+        <div class="grid grid-cols-1 gap-3 pt-1 md:grid-cols-2">
+          <label class="block space-y-1.5 text-fg">
+            <span class="flex items-center gap-1.5 text-xs font-medium">
+              <Globe size={14} class="text-accent" />
+              {store.t("appLanguageLabel")}
+            </span>
+            <select
+              aria-label={store.t("appLanguageLabel")}
+              class="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-fg"
+              value={store.settings.uiLocale}
+              onchange={(e) =>
+                void store.saveSettings({
+                  ...store.settings,
+                  uiLocale: e.currentTarget.value,
+                })}
+            >
+              <option value="en">English (Default)</option>
+              <option value="system">{systemLangOption}</option>
+              {#each UI_LANGUAGES.filter((l) => l.code !== "en") as lang}
+                <option value={lang.code}>{lang.nativeLabel} — {lang.englishLabel}</option>
+              {/each}
+            </select>
+          </label>
+
+          <div class="space-y-1.5 text-fg">
+            <div class="text-xs font-medium">
+              {store.t("uiScaleLabel", { pct: store.settings.uiScalePercent })}
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              {#each [
+                { pct: 100, key: "uiScaleCompact" as const },
+                { pct: 115, key: "uiScaleComfortable" as const },
+                { pct: 130, key: "uiScaleLarge" as const },
+                { pct: 145, key: "uiScaleExtraLarge" as const },
+              ] as preset}
+                <button
+                  type="button"
+                  onclick={() =>
+                    void store.saveSettings({
+                      ...store.settings,
+                      uiScalePercent: preset.pct,
+                    })}
+                  class="rounded-lg border px-2 py-2 text-xs font-medium transition-colors cursor-pointer {store.settings.uiScalePercent === preset.pct
+                    ? 'border-accent bg-accent text-accent-fg'
+                    : 'border-border bg-bg text-fg-muted hover:text-fg'}"
+                >
+                  {preset.pct}%
+                </button>
+              {/each}
+            </div>
+          </div>
+        </div>
       </div>
     {:else if step === 1}
-      <div class="space-y-4 text-xs">
+      <div class="space-y-4 text-sm">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 text-sm font-medium">
             <Mic size={16} class="text-accent" />

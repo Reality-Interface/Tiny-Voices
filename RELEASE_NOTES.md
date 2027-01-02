@@ -14,7 +14,7 @@
 
 ## Changed
 
-🎨 Updated branding with the rounded pulse app icon (`src-tauri/icons/`) and 16:9 dark/light banner, refined monochrome Light/Dark/High-Contrast themes with crisp `v0.1.0` badges, and localized accessible tooltips across controls.
+🎨 Updated branding with the rounded pulse app icon (`src-tauri/icons/`) and contrast-safe 16:9 banner, refined monochrome Light/Dark/High-Contrast themes with crisp `v0.1.0` badges, upgraded comfortable default UI typography (`115%` scale, `18 px` transcript) with customizable **Interface Text Size** presets (`100% / 115% / 130% / 145%`) & `95–150%` slider + `14–28 px` transcript sizing, and localized accessible tooltips across controls.
 🔒 Hardened dependencies with zero high/critical vulnerabilities: upgraded `rusqlite` (`0.44` / SQLite ≥ 3.54, CVE-2026-119375), `ringbuf` (`0.6`, RUSTSEC-2026-0293), `jiff` (`1.2`, replacing unmaintained `chrono`), `vitest` (`5.1.2`), `jsdom` (`31.3.0`), and streamlined `dev` vs cross-platform `main` CI workflows on Node 24 LTS.
 
 ---

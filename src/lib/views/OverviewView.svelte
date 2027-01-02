@@ -89,11 +89,11 @@
   }
 </script>
 
-<section class="space-y-5">
+<section class="space-y-5 text-sm">
   <header class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-lg font-semibold tracking-tight">{store.t("navOverview")}</h1>
-      <p class="text-xs text-fg-muted">
+      <h1 class="text-xl font-semibold tracking-tight">{store.t("navOverview")}</h1>
+      <p class="text-sm text-fg-muted">
         {store.t("overviewDesc", {
           status: store.settings.strictOfflineMode ? store.t("statusStrictOffline") : store.t("statusReady"),
         })}
@@ -149,7 +149,7 @@
             {/if}
           </div>
           {#if store.dictation.targetAppName}
-            <p class="mt-1 text-[11px] text-fg-muted">
+            <p class="mt-1 text-xs text-fg-muted">
               Target window: <span class="font-medium text-fg">{store.dictation.targetAppName}</span>
             </p>
           {/if}
@@ -236,7 +236,7 @@
       </div>
       <select
         aria-label={store.t("microphoneLabel")}
-        class="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs"
+        class="w-full rounded-lg border border-border bg-bg px-2.5 py-2 text-sm"
         value={store.settings.selectedMicId ?? ""}
         onchange={(e) =>
           void store.saveSettings({
@@ -308,11 +308,11 @@
   <!-- Local Engine Status -->
   <div class="rounded-xl border border-border bg-surface p-4 space-y-3">
     <div class="flex items-center justify-between">
-      <div class="flex items-center gap-2 text-xs font-medium">
-        <Cpu size={14} class="text-accent" />
+      <div class="flex items-center gap-2 text-sm font-medium">
+        <Cpu size={15} class="text-accent" />
         {store.t("localEngineStatusHeading")}
       </div>
-      <span class="text-[11px] text-fg-muted">
+      <span class="text-xs text-fg-muted">
         TinyASR v{store.engineStatus?.tinyasrVersion ?? 10} · Recommended {store.engineStatus?.recommendedThreads ?? 4} threads
       </span>
     </div>

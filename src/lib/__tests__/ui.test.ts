@@ -498,4 +498,43 @@ describe("Intended application workflows", () => {
     render(SettingsView);
     expect(screen.getByText("Über Tiny Voices")).toBeTruthy();
   });
+
+  it("scales root UI size comfortably (default 115%) and lets users customize text sizes in Onboarding and Settings", async () => {
+    expect(DEFAULT_SETTINGS.uiScalePercent).toBe(115);
+    expect(DEFAULT_SETTINGS.transcriptFontSize).toBe(18);
+
+    applyAppearance({ ...DEFAULT_SETTINGS, uiScalePercent: 145 });
+    expect(document.documentElement.style.fontSize).toBe("23.2px");
+
+    store.settings = { ...DEFAULT_SETTINGS, onboardingCompleted: true };
+    invokeMock.mockImplementation(async (cmd: string, args?: unknown) => {
+      if (cmd === "get_privacy_storage_info") {
+        return { historyCount: 0, dictionaryCount: 0, databaseBytes: 1024, modelsBytes: 0 };
+      }
+      if (cmd === "update_settings") {
+        return (args as { settings: typeof DEFAULT_SETTINGS }).settings;
+      }
+      return undefined;
+    });
+
+    const settingsView = render(SettingsView);
+    await fireEvent.click(screen.getByRole("button", { name: /Extra Large \(145%\)/i }));
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith(
+        "update_settings",
+        expect.objectContaining({
+          settings: expect.objectContaining({ uiScalePercent: 145 }),
+        }),
+      );
+      expect(document.documentElement.style.fontSize).toBe("23.2px");
+    });
+    settingsView.unmount();
+
+    // Ensure floating 240x52 overlay root never scales outside its compact frame
+    document.documentElement.classList.add("overlay-root");
+    document.documentElement.style.fontSize = "16px";
+    applyAppearance({ ...DEFAULT_SETTINGS, uiScalePercent: 145 });
+    expect(document.documentElement.style.fontSize).toBe("16px");
+    document.documentElement.classList.remove("overlay-root");
+  });
 });

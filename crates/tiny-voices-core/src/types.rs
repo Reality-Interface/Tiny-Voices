@@ -161,6 +161,8 @@ pub struct AppSettings {
     pub transcript_font_size: u8,
     #[serde(default = "default_ui_locale")]
     pub ui_locale: String,
+    #[serde(default = "default_ui_scale_percent")]
+    pub ui_scale_percent: u16,
     #[serde(default)]
     pub local_api_enabled: bool,
     #[serde(default = "default_local_api_port")]
@@ -171,6 +173,10 @@ pub struct AppSettings {
 
 fn default_ui_locale() -> String {
     "en".to_string()
+}
+
+const fn default_ui_scale_percent() -> u16 {
+    115
 }
 
 const fn default_local_api_port() -> u16 {
@@ -215,8 +221,9 @@ impl Default for AppSettings {
             audio_cues_enabled: true,
             reduced_motion: false,
             theme: ThemeMode::System,
-            transcript_font_size: 15,
+            transcript_font_size: 18,
             ui_locale: default_ui_locale(),
+            ui_scale_percent: default_ui_scale_percent(),
             local_api_enabled: false,
             local_api_port: default_local_api_port(),
             local_api_token: String::new(),

@@ -29,8 +29,8 @@
   };
 
   const sizes = {
-    sm: "h-7 px-2.5 text-xs rounded-md gap-1.5",
-    md: "h-8.5 px-3.5 text-xs rounded-lg gap-2",
+    sm: "h-8 px-3 text-xs rounded-md gap-1.5",
+    md: "h-9.5 px-4 text-sm rounded-lg gap-2",
   };
 </script>
 

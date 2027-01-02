@@ -40,7 +40,7 @@
 
 ## Download & Install
 
-👉 [**Download the Latest Release (`v0.1.0` / Latest)**](https://github.com/Reality-Interface/Tiny-Voices/releases/latest)
+[**Download the Latest Release**](https://github.com/Reality-Interface/Tiny-Voices/releases/latest) — always points directly to the newest Windows and macOS installers.
 
 ### Supported Systems
 

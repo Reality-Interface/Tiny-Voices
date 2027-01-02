@@ -65,8 +65,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   audioCuesEnabled: true,
   reducedMotion: false,
   theme: "system",
-  transcriptFontSize: 15,
+  transcriptFontSize: 18,
   uiLocale: "en",
+  uiScalePercent: 115,
   localApiEnabled: false,
   localApiPort: 48215,
   localApiToken: "",
@@ -82,13 +83,18 @@ export function resolveEffectiveTheme(theme: AppSettings["theme"]): "light" | "d
   return theme;
 }
 
-/** Applies selected theme, UI language, RTL direction, and accessibility attributes onto `document.documentElement`. */
+/** Applies selected theme, root font scaling, UI language, RTL direction, and accessibility attributes. */
 export function applyAppearance(settings: AppSettings): void {
   const root = document.documentElement;
   const theme = resolveEffectiveTheme(settings.theme);
   root.setAttribute("data-theme", theme);
   root.setAttribute("data-reduced-motion", settings.reducedMotion ? "true" : "false");
-  root.style.setProperty("--tv-transcript-size", `${settings.transcriptFontSize}px`);
+  const txSize = Math.min(32, Math.max(12, Number(settings.transcriptFontSize) || 18));
+  root.style.setProperty("--tv-transcript-size", `${txSize}px`);
+  if (!root.classList.contains("overlay-root")) {
+    const scalePct = Math.min(150, Math.max(95, Number(settings.uiScalePercent) || 115));
+    root.style.fontSize = `${((16 * scalePct) / 100).toFixed(2)}px`;
+  }
   const effectiveLocale = resolveEffectiveLocale(settings.uiLocale);
   root.setAttribute("lang", effectiveLocale);
   root.setAttribute("dir", isRtlLocale(effectiveLocale) ? "rtl" : "ltr");
