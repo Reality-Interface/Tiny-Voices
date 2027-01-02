@@ -12,9 +12,9 @@
   </p>
 
   <p>
-    <a href="#getting-started">Getting Started</a> ·
+    <a href="#download--install">Download &amp; Install</a> ·
     <a href="#what-you-can-do">Features</a> ·
-    <a href="#speed--size">Speed & Size</a> ·
+    <a href="#speed--size">Speed &amp; Size</a> ·
     <a href="#documentation">Documentation</a> ·
     <a href="#license">License</a>
   </p>
@@ -38,6 +38,47 @@
 
 ---
 
+## Download & Install
+
+👉 [**Download the Latest Release (`v0.1.0` / Latest)**](https://github.com/Reality-Interface/Tiny-Voices/releases/latest)
+
+### Supported Systems
+
+| Platform | Package on GitHub Releases | Status |
+|---|---|---|
+| **Windows 10 / 11+ (64-bit)** | `Tiny Voices_*_x64-setup.exe` or `.msi` | Built & verified locally + Windows CI |
+| **macOS 13+ (Apple Silicon & Intel)** | `Tiny Voices_*_aarch64.dmg` / `_x64.dmg` | Verified on `macos-15` & `macos-15-intel` CI (real MacBook hardware check welcome) |
+
+### Quick Install Steps
+
+1. Open the [**Latest Release page**](https://github.com/Reality-Interface/Tiny-Voices/releases/latest) and download the installer for your OS (`.exe` / `.msi` for Windows, or `.dmg` matching Apple Silicon vs. Intel for Mac).
+2. **Windows:** Double-click the installer to install cleanly into your user folder (no Admin prompt needed).
+   - *First-launch prompt (until signing is funded):* If SmartScreen shows *"Windows protected your PC"*, click **More info → Run anyway**.
+3. **macOS:** Open the `.dmg` and drag **Tiny Voices** into **Applications**.
+   - *First-launch prompt (until Apple Notarization is funded):* Right-click (or go to **System Settings → Privacy & Security**) and choose **Open Anyway**.
+4. **Setup Wizard:** Launch **Tiny Voices**, pick your **App Language** (22 languages supported), grant Microphone (and Accessibility on macOS), install your preferred offline speech packs, pick your hotkey (`Ctrl+Shift+Space` / `Cmd+Shift+Space`), and dictate anywhere.
+
+<details>
+<summary><strong>Verify Release Integrity & Developer Build Instructions</strong></summary>
+
+Every release ships `SHA256SUMS-*.txt` checksums alongside the installers.
+
+For local builds from source (requires **Rust 1.85+**, **Node.js 24+ / 20+**, MSVC/LLVM on Windows or Xcode CLI on macOS):
+
+```bash
+npm install
+npm run check && npm test && npm run build
+cargo clippy --workspace --all-targets --no-deps -- -D warnings
+cargo test --workspace
+npm run tauri build
+```
+
+See **[Build & Setup](docs/build-and-setup.md)** and **[Testing & Code Signing](docs/testing-and-signing.md)** for full details.
+
+</details>
+
+---
+
 ## What You Can Do
 
 | Capability | How It Helps You |
@@ -55,50 +96,13 @@ For the complete list of built-in capabilities, see **[All Features](docs/featur
 
 ---
 
-## Getting Started
-
-### Supported Systems
-
-| Platform | Target | Status |
-|---|---|---|
-| **Windows 10 / 11+ (64-bit)** | `x86_64` installer & app | Built & verified locally (live mic hardware testing pending interactive use) |
-| **macOS 13+ (Apple Silicon & Intel)** | `arm64` & `x64` `.dmg` | Configured in GitHub Actions (hardware/CI verification pending) |
-
-### Quick Setup
-1. Download the latest installer for Windows (`Tiny Voices_*_x64-setup.exe`) or macOS (`Tiny Voices_*.dmg`).
-2. Open **Tiny Voices** and follow the guided 5-step setup:
-   - Choose your microphone.
-   - Install your preferred language pack (or import one offline).
-   - Set your dictation shortcut and test it right away.
-
-> **First-Time Security Note:** Until official code-signing certificates are added to automated releases, Windows may show a SmartScreen *"More info → Run anyway"* prompt on first install, and macOS users can approve the first launch in **System Settings → Privacy & Security → Open Anyway**. See [Testing & Code Signing](docs/testing-and-signing.md).
-
-<details>
-<summary><strong>Developer Setup & Build Commands</strong></summary>
-
-Prerequisites: **Rust 1.85+**, **Node.js 20+**, and platform build tools (MSVC/LLVM on Windows, Xcode Command Line Tools on macOS).
-
-```bash
-npm install
-npm run check && npm test && npm run build
-cargo clippy --workspace --all-targets --no-deps -- -D warnings
-cargo test --workspace
-npm run tauri build
-```
-
-See **[Build & Setup](docs/build-and-setup.md)** and **[Testing & Code Signing](docs/testing-and-signing.md)** for full instructions across Windows and macOS (including offline model fixtures, auto-start testing, and code signing).
-
-</details>
-
----
-
 ## Speed & Size
 
 Measured directly on **Windows 11 x64** (8-core laptop CPU, no GPU) with quantized offline models:
 
 | Metric | Measured Result |
 |---|---|
-| **Windows Installer Size** | **~5 MB** (`4.98 MiB`) |
+| **Windows Installer Size** | **~5.2 MB** (`5.22 MiB`) |
 | **App Window Startup** | **~0.35 s** (`348 ms`) |
 | **Idle CPU Usage** | **0.13%** |
 | **Cold Model Load** | **~0.14 s** (`136 ms`) |
