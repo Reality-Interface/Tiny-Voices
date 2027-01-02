@@ -200,4 +200,11 @@ export const de: Record<MessageKey, string> = {
   reducedMotionLabel: "Reduzierte Bewegung",
   audioCuesLabel: "Start-/Stopp-Signaltöne",
   reopenOnboardingBtn: "Einrichtungsassistent erneut öffnen",
+  aboutSection: "Über Tiny Voices",
+  aboutCreatorLabel: "Urheber & Rechteinhaber",
+  aboutOrgLabel: "Organisation",
+  aboutWebsiteLabel: "Website",
+  aboutLicenseLabel: "Urheberrecht & Lizenz",
+  aboutNotice:
+    "Tiny Voices gehört zu Gowtham Sridhar unter der Organisation Reality Interface. Copyright © 2027 Gowtham Sridhar (Reality Interface). Alle Rechte vorbehalten.",
 };

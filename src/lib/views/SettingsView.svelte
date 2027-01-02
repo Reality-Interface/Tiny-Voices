@@ -8,8 +8,10 @@
   import type { BenchmarkReport, PrivacyStorageInfo } from "$lib/api/types";
   import Activity from "@lucide/svelte/icons/activity";
   import Copy from "@lucide/svelte/icons/copy";
+  import ExternalLink from "@lucide/svelte/icons/external-link";
   import Eye from "@lucide/svelte/icons/eye";
   import EyeOff from "@lucide/svelte/icons/eye-off";
+  import Info from "@lucide/svelte/icons/info";
   import KeyRound from "@lucide/svelte/icons/key-round";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import Shield from "@lucide/svelte/icons/shield";
@@ -371,6 +373,49 @@
       <Button size="sm" onclick={() => void patch({ onboardingCompleted: false })}>
         {store.t("reopenOnboardingBtn")}
       </Button>
+    </div>
+  </div>
+
+  <!-- About & Ownership -->
+  <div class="rounded-xl border border-border bg-surface p-4 space-y-3">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-xs font-semibold flex items-center gap-1.5">
+        <Info size={14} class="text-accent" />
+        {store.t("aboutSection")}
+      </h2>
+      <span class="font-mono text-[11px] text-fg-muted">v{APP_VERSION}</span>
+    </div>
+
+    <div class="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+      <div class="rounded-lg border border-border bg-bg px-3 py-2">
+        <div class="text-[11px] text-fg-muted">{store.t("aboutCreatorLabel")}</div>
+        <div class="mt-0.5 font-medium text-fg">Gowtham Sridhar</div>
+      </div>
+      <div class="rounded-lg border border-border bg-bg px-3 py-2">
+        <div class="text-[11px] text-fg-muted">{store.t("aboutOrgLabel")}</div>
+        <div class="mt-0.5 font-medium text-fg">Reality Interface Organization</div>
+      </div>
+      <div class="rounded-lg border border-border bg-bg px-3 py-2">
+        <div class="text-[11px] text-fg-muted">{store.t("aboutWebsiteLabel")}</div>
+        <a
+          href="https://www.gowthamsridhar.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          onclick={(e) => {
+            e.preventDefault();
+            void api.openVerifiedLink("website");
+          }}
+          class="mt-0.5 inline-flex items-center gap-1 font-medium text-fg underline decoration-border underline-offset-2 hover:decoration-fg"
+        >
+          https://www.gowthamsridhar.com/
+          <ExternalLink size={11} />
+        </a>
+      </div>
+    </div>
+
+    <div class="rounded-lg border border-border bg-bg px-3 py-2 text-[11px] leading-relaxed text-fg-muted">
+      <span class="font-medium text-fg">{store.t("aboutLicenseLabel")}:</span>
+      {store.t("aboutNotice")}
     </div>
   </div>
 </section>

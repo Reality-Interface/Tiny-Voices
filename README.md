@@ -7,6 +7,7 @@
 
   <p><strong>Your voice. Your device. Your privacy.</strong></p>
   <p>A fast, lightweight voice-to-text app for Windows and macOS that runs 100% on your computer — no internet, no accounts, and no AI cloud.</p>
+  <p>Created by <a href="https://www.gowthamsridhar.com/">Gowtham Sridhar</a> · Reality Interface Organization</p>
 
   <p>
     <a href="#getting-started">Getting Started</a> ·
@@ -132,5 +133,5 @@ Full dependency details and pinned revisions are listed in **[NOTICE](NOTICE)** 
 
 ## License
 
-- **Tiny Voices Software:** Copyright © 2027 Reality Interface. All rights reserved. Users may download and run unmodified official releases free of charge; copying, modifying, creating derivative works, redistributing, or reusing the software or its source code without written permission is prohibited. See **[LICENSE](LICENSE)**.
+- **Tiny Voices Software:** Free to download and use for personal or workplace use (`Copyright © 2027 Gowtham Sridhar · Reality Interface Organization`). Source code is published transparently so anyone can inspect and audit privacy guarantees; redistribution, derivative products, and commercial reuse require permission. See **[LICENSE](LICENSE)**.
 - **Third-Party Libraries:** Incorporates open-source libraries and speech components including TinyASR, Silero VAD, Tauri, and Symphonia under their respective licenses — see **[NOTICE](NOTICE)** and **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.

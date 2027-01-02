@@ -439,4 +439,30 @@ describe("Intended application workflows", () => {
       expect(store.settings.localApiToken).toBe("tv_rotated_token_123");
     });
   });
+
+  it("displays About info with Gowtham Sridhar, Reality Interface Organization, and website link in SettingsView", async () => {
+    invokeMock.mockImplementation(async (cmd: string) => {
+      if (cmd === "get_privacy_storage_info") {
+        return { historyCount: 0, dictionaryCount: 0, databaseBytes: 1024, modelsBytes: 0 };
+      }
+      return undefined;
+    });
+
+    const view = render(SettingsView);
+    expect(screen.getByText("Gowtham Sridhar")).toBeTruthy();
+    expect(screen.getByText("Reality Interface Organization")).toBeTruthy();
+
+    const websiteLink = screen.getByRole("link", { name: /https:\/\/www\.gowthamsridhar\.com\//i });
+    expect(websiteLink).toBeTruthy();
+    await fireEvent.click(websiteLink);
+
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("open_verified_link", { linkId: "website" });
+    });
+    view.unmount();
+
+    store.settings = { ...DEFAULT_SETTINGS, uiLocale: "de" };
+    render(SettingsView);
+    expect(screen.getByText("Über Tiny Voices")).toBeTruthy();
+  });
 });

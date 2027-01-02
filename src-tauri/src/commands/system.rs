@@ -212,3 +212,23 @@ pub async fn run_diagnostic_benchmark(
     .await
     .map_err(|e| format!("benchmark worker error: {e}"))?
 }
+
+/// Opens one of a fixed set of curated project URLs in the user's default browser without shell expansion.
+#[tauri::command]
+pub fn open_verified_link(link_id: String) -> Result<(), String> {
+    let url = match link_id.as_str() {
+        "website" => "https://www.gowthamsridhar.com/",
+        "repository" => "https://github.com/Reality-Interface/Tiny-Voices",
+        _ => return Err("unknown verified external link".into()),
+    };
+
+    #[cfg(target_os = "windows")]
+    let res = std::process::Command::new("explorer.exe").arg(url).spawn();
+    #[cfg(target_os = "macos")]
+    let res = std::process::Command::new("/usr/bin/open").arg(url).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let res = std::process::Command::new("xdg-open").arg(url).spawn();
+
+    res.map(|_| ())
+        .map_err(|e| format!("failed launching browser for verified link: {e}"))
+}

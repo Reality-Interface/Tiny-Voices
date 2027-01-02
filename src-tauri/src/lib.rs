@@ -182,6 +182,7 @@ pub fn run() {
             commands::system::get_privacy_storage_info,
             commands::system::delete_all_user_data,
             commands::system::run_diagnostic_benchmark,
+            commands::system::open_verified_link,
         ])
         .run(tauri::generate_context!())
         .expect("error running Tiny Voices");

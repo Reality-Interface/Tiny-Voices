@@ -97,6 +97,8 @@ export const api = {
   deleteAllUserData: () => invoke<AppSettings>("delete_all_user_data"),
   runDiagnosticBenchmark: (language?: string) =>
     invoke<BenchmarkReport>("run_diagnostic_benchmark", { language: language ?? null }),
+  openVerifiedLink: (linkId: "website" | "repository") =>
+    invoke<void>("open_verified_link", { linkId }),
 
   // Push events
   onDictationState: (cb: (snap: DictationSnapshot) => void): Promise<UnlistenFn> =>

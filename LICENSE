@@ -1,41 +1,46 @@
 Tiny Voices Software License (Freeware & Source-Available)
-Copyright (c) 2027 Reality Interface / Tiny Voices Contributors. All Rights Reserved.
+Copyright (c) 2027 Gowtham Sridhar (Reality Interface Organization). All Rights Reserved.
 
-1. GRANT OF END-USER LICENSE (FREE DOWNLOAD & USE)
-Subject to the terms of this License, the Copyright Holder grants you a
-worldwide, non-exclusive, non-transferable, revocable license to download,
-install, and run unmodified executable builds of the Tiny Voices desktop
-application ("Software") free of charge for your personal or internal use.
+Thank you for checking out Tiny Voices. The source code is published openly so
+everyone can inspect every privacy guarantee locally on their own machine, while
+preserving exclusive authorship and commercial rights to the software.
 
-2. RESTRICTIONS
-The source code of Tiny Voices is made visible solely for inspection and
-transparency. Except as expressly permitted by mandatory applicable law or
-prior written permission from the Copyright Holder, you may NOT:
-  (a) modify, adapt, translate, or create derivative works based on the Software
-      or its source code;
-  (b) copy, redistribute, mirror, publish, sell, rent, lease, sublicense, or
-      otherwise transfer the Software or its source code to any third party;
-  (c) use, bundle, or incorporate the Software or any portion of its code in
-      any commercial product, paid software, SaaS, or commercial redistribution;
-  (d) remove, obscure, or alter any copyright, trademark, or proprietary notice.
+1. FREE USE FOR EVERYONE (PERSONAL & WORKPLACE)
+Everyone worldwide — individuals, students, researchers, and businesses — is
+welcome to download, install, and use official unmodified Tiny Voices desktop
+builds free of charge for personal, academic, or day-to-day work use.
+Your voice recordings, dictionaries, snippets, and transcripts remain 100%
+yours at all times.
 
-3. RESERVED RIGHTS
-All rights not expressly granted under this License remain reserved by the
-Copyright Holder. No other rights or licenses are granted by implication or
-estoppel.
+2. SOURCE TRANSPARENCY & FAIR BOUNDARIES
+You are warmly encouraged to read and audit the source code to verify Tiny
+Voices' offline and privacy claims, run local builds from source for personal
+verification or security review, and share feedback or bug reports.
+
+To protect users from tampered binaries and preserve fair project stewardship,
+please do NOT (without written permission from the Copyright Holder):
+  (a) redistribute, mirror, or publish modified versions or unofficial installers;
+  (b) alter, fork, or repackage Tiny Voices or its source code into derivative
+      products, commercial offerings, paid software, or hosted SaaS services;
+  (c) remove, obscure, or misrepresent copyright, author, or attribution notices.
+
+3. FEEDBACK & CONTRIBUTIONS
+If you submit bug reports, ideas, or optional improvements, you agree we may
+use them freely to improve Tiny Voices for everyone, with no obligation unless
+explicitly agreed in writing. All rights not expressly granted remain reserved
+by the Copyright Holder.
 
 4. THIRD-PARTY OPEN-SOURCE COMPONENTS
-Tiny Voices incorporates and interacts with third-party open-source software
-and speech models (including TinyASR under Apache-2.0, Silero VAD under MIT,
-Tauri under Apache-2.0/MIT, Symphonia under MPL-2.0, and others listed in
-THIRD_PARTY_NOTICES.md and NOTICE). Your rights to those individual open-source
-components remain governed solely by their respective licenses. Nothing in this
-License restricts rights granted by those third-party licenses to their own
-original components.
+Tiny Voices runs on and credits remarkable open-source libraries and speech
+models (including TinyASR under Apache-2.0, Silero VAD under MIT, Tauri under
+Apache-2.0/MIT, Symphonia under MPL-2.0, and others listed in
+THIRD_PARTY_NOTICES.md and NOTICE). Your rights to those upstream open-source
+projects are never restricted by this license and remain governed solely by
+their respective open-source licenses.
 
-5. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
-HOLDER OR AUTHORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-EXEMPLARY, OR CONSEQUENTIAL DAMAGES ARISING FROM USE OF THE SOFTWARE.
+5. WARRANTY DISCLAIMER
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR
+A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL THE AUTHOR OR
+COPYRIGHT HOLDER BE LIABLE FOR ANY DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES
+ARISING FROM USE OF THE SOFTWARE.

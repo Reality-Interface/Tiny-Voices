@@ -204,6 +204,13 @@ export const en = {
   reducedMotionLabel: "Reduced Motion",
   audioCuesLabel: "Start/Stop Audio Cues",
   reopenOnboardingBtn: "Re-open Onboarding",
+  aboutSection: "About Tiny Voices",
+  aboutCreatorLabel: "Creator & Rights Holder",
+  aboutOrgLabel: "Organization",
+  aboutWebsiteLabel: "Website",
+  aboutLicenseLabel: "Copyright & License",
+  aboutNotice:
+    "Tiny Voices belongs to Gowtham Sridhar under the Reality Interface Organization. Copyright © 2027 Gowtham Sridhar (Reality Interface). All Rights Reserved.",
 } as const;
 
 export type MessageKey = keyof typeof en;
