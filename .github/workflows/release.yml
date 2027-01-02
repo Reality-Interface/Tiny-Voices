@@ -224,7 +224,8 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build, Sign & Notarize macOS DMG
+      - name: Build, Sign & Notarize macOS DMG (Signed)
+        if: steps.mac-prep.outputs.signed == 'true'
         run: npx tauri build --target ${{ matrix.target }} --bundles dmg
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -237,6 +238,10 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - name: Build macOS DMG (Unsigned Preview)
+        if: steps.mac-prep.outputs.signed != 'true'
+        run: npx tauri build --target ${{ matrix.target }} --bundles dmg
 
       - name: Cleanup Apple API Key File
         if: always()
